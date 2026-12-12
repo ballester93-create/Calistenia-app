@@ -101,9 +101,14 @@ async function main(env) {
       signal:AbortSignal.timeout(90000),
       body:JSON.stringify({model:COACH_MODEL,store:false,instructions:instructions
         +(attempt ? '\nLa propuesta previa no pasó la validación. Usa menos volumen, pesos conservadores, IDs del catálogo y descansos que quepan en el tiempo.' : ''),
-      input:JSON.stringify(input),text:{format:{type:'json_object'}},max_output_tokens:2500})
+      input:'Prepara la sesión y devuelve solo el objeto JSON. Datos del atleta:\n'+JSON.stringify(input),
+      text:{format:{type:'json_object'}},max_output_tokens:2500})
     });
-    if (!response.ok) throw new Error('Modelo: HTTP '+response.status);
+    if (!response.ok) {
+      const {error} = await response.json().catch(()=>({}));
+      const details = [error?.code,error?.param].filter(s=>typeof s==='string' && /^[a-z0-9_.-]{1,60}$/i.test(s));
+      throw new Error('Modelo: HTTP '+response.status+(details.length?' · '+details.join(' · '):''));
+    }
     const data = await response.json();
     const text = data.output?.flatMap(o=>o.content || []).filter(c=>c.type==='output_text').map(c=>c.text).join('');
     try {return JSON.parse(text)} catch {return null}
