@@ -10,12 +10,13 @@ El histórico y nivel se guardan en localStorage, no en GitHub. Si se inicia ses
 ## Planificación por objetivo
 
 1. En **Menú → Mi objetivo**, elige una prioridad, si quieres mejorar o mantener y un ejercicio de referencia. El inventario personal es fijo e incluye los elásticos de 20 y 30 kg.
-2. El selector de la pantalla principal permite elegir **Recomendada** o una rutina concreta. El material de la sesión se consulta desplegando **Material**. El planificador aplica reglas sobre el objetivo y el histórico. Una sesión exigente reduce las próximas repeticiones comparables y una sesión cortada al llegar al límite de tiempo reduce el volumen previsto.
-3. Al terminar solo se pide el esfuerzo y un comentario opcional. Puedes contar en el comentario las variantes o el material que usaste. La app conserva el plan, las series y el tiempo automáticamente. Los comentarios quedan disponibles para revisión por un agente externo. El planificador local no interpreta el texto libre.
+2. El selector de inicio permite elegir **Recomendada** o una rutina concreta. La recomendación usa la propuesta del día guardada en Supabase. Si todavía no hay una, aplica reglas locales. Consulta el material desplegando **Material** en la sesión.
+3. Las sesiones del agente admiten bloques independientes, con rondas y descansos propios, cardio continuo y días de descanso. Durante un ejercicio puedes seleccionar una variante compatible si existe. El registro guarda el ejercicio propuesto y el que hiciste realmente.
+4. Al terminar solo se pide el esfuerzo y un comentario opcional. La app conserva el plan, las series y el tiempo automáticamente. El agente nocturno dispone del comentario cuando el historial se ha sincronizado.
 
 ## Archivos del entrenador
 
-**Menú → Archivos** ofrece copias locales. En un navegador compatible con File System Access puedes vincular una carpeta privada para actualizar los archivos durante esa visita. En los demás puedes descargar cada archivo. El historial de sesiones se sincroniza con Supabase. El objetivo, las referencias y las propuestas importadas se guardan en el navegador. **Histórico → Copia** incluye el objetivo y las referencias. No hay un agente programado que lea Supabase ni que publique una sesión al día siguiente.
+**Menú → Archivos** ofrece copias locales. Las sesiones se sincronizan con Supabase. Tras aplicar la migración del entrenador, también se sincronizan el objetivo y las referencias, y la app lee de Supabase los planes fechados que escribe el agente. Los YAML no intervienen en el proceso nocturno.
 
 - `goals.yaml`, `athlete.yaml` y `material.yaml` guardan el objetivo, el nivel, las exclusiones y el material disponible.
 - `tests.json` conserva las marcas de referencia anotadas al actualizar el objetivo.
@@ -35,7 +36,16 @@ Formato de propuesta (`reps` indica segundos en los ejercicios cronometrados):
 }
 ```
 
-Los identificadores válidos del catálogo están en `index.html`. Para probar la app localmente, sirve la carpeta con un servidor HTTP en `localhost` y ábrela en el navegador.
+Los identificadores válidos del catálogo están en `catalog.js`. Una propuesta admite también un día de descanso o bloques con valores independientes de `rounds`, `rest`, `between` y `exercises`. Para probar la app localmente, sirve la carpeta con un servidor HTTP en `localhost` y ábrela en el navegador.
+
+## Activar el agente nocturno
+
+1. Ejecuta `supabase-coach.sql` en **Supabase → SQL Editor**. Es una migración adicional para un proyecto que ya usa `supabase-setup.sql`. Abre la app con tu cuenta y guarda el objetivo y los días disponibles para sincronizarlos.
+2. En **GitHub → Settings → Secrets and variables → Actions**, configura `SUPABASE_URL`, `COACH_USER_ID` (el UUID de tu usuario de Supabase) y `COACH_MODEL` (un modelo compatible con Responses y modo JSON). Añade `SUPABASE_COACH_KEY` y `OPENAI_API_KEY` como secretos. La clave privada de Supabase solo se usa en el ejecutor.
+3. Establece `COACH_ENABLED=true` cuando quieras que se envíen al modelo el objetivo, el material y el historial reciente, incluidos los comentarios, para preparar la sesión. El proceso está preparado para las 21:15 de Canarias y también se puede lanzar desde **Actions → Preparar sesión de mañana**. No publica sesiones en GitHub: escribe en Supabase y valida material, exclusiones, cargas añadidas y duración antes de guardar.
+4. Comprueba en la app el apartado desplegable **Mañana**. El día correspondiente, **Recomendada** ofrecerá el plan. Si cambia el objetivo durante la generación, se descarta la propuesta antigua. Las repeticiones del proceso conservan el primer plan válido del mismo día y objetivo.
+
+Pruebas locales del planificador nocturno: `node --test scripts/nightly-coach.test.cjs`.
 
 ## Versión inicial
 - Peso actualizado en las series siguientes del mismo ejercicio.

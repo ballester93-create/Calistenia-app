@@ -9,11 +9,64 @@ function personalGoal(value) {
 }
 
 function activeGoal() {
-  return account ? personalGoal(localRead(accountKey('goal'),null)) : null;
+  return account ? personalGoal(localRead(accountKey('coachPrefs'),null)?.goal ?? localRead(accountKey('goal'),null)) : null;
 }
 
 function savedTests() {
-  return localRead(accountKey('tests'),[]);
+  return localRead(accountKey('coachPrefs'),null)?.tests ?? localRead(accountKey('tests'),[]);
+}
+
+function saveCoachGoal(goal,tests) {
+  return localWrite(accountKey('coachPrefs'),{goal,tests,revision:crypto.randomUUID(),dirty:true});
+}
+
+function scheduledPlan(day = Coach.trainingDate()) {
+  const prefs = localRead(accountKey('coachPrefs'),null);
+  if (!prefs?.revision || prefs.dirty) return null;
+  const row = localRead(accountKey('dailyPlans'),[]).find(p => p.session_date === day && p.goal_revision === prefs.revision);
+  const plan = Coach.agentPlan(row?.proposal,activeGoal(),E);
+  return plan ? {...plan,scheduled:day} : null;
+}
+
+async function syncCoachCloud(jwt,uid) {
+  const key = accountKey('coachPrefs');
+  const planKey = accountKey('dailyPlans');
+  const sent = localRead(key,null);
+  const legacy = activeGoal();
+  const legacyTests = savedTests();
+  const path = '/rest/v1/c30_coach_settings';
+  const fetchSettings = async () => (await request(path+'?select=revision,goal,tests&user_id=eq.'+encodeURIComponent(uid),{},jwt))[0];
+  try {
+    let remote;
+    if (sent?.dirty) {
+      const {revision,goal,tests} = sent;
+      await request(path+'?on_conflict=user_id',{method:'POST',
+        headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:uid,revision,goal,tests})},jwt);
+      remote = {revision,goal,tests};
+    } else {
+      remote = await fetchSettings();
+      if (!remote && legacy) {
+        await request(path+'?on_conflict=user_id',{method:'POST',
+          headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},
+          body:JSON.stringify({user_id:uid,revision:crypto.randomUUID(),goal:legacy,tests:legacyTests})},jwt);
+        remote = await fetchSettings();
+      }
+    }
+    if (account?.user.id !== uid || localRead(key,null)?.revision !== sent?.revision) return false;
+    if (remote) {
+      localWrite(key,{...remote,dirty:false});
+      const day = Coach.trainingDate();
+      const tomorrow = Coach.trainingDate(Date.now(),1);
+      const plans = await request('/rest/v1/c30_daily_plans?select=session_date,goal_revision,proposal'
+        +'&user_id=eq.'+encodeURIComponent(uid)+'&goal_revision=eq.'+encodeURIComponent(remote.revision)
+        +'&session_date=in.('+day+','+tomorrow+')',{},jwt);
+      if (account?.user.id === uid && localRead(key,null)?.revision === remote.revision) localWrite(planKey,plans);
+    }
+    return true;
+  } catch (error) {
+    if (['PGRST205','42P01'].includes(error.code)) return false;
+    throw error;
+  }
 }
 
 function nextPrescription() {
@@ -22,6 +75,17 @@ function nextPrescription() {
   if (goal && selectedRoutine === null && imported?.goal === JSON.stringify(goal)) {
     const plan = Coach.agentPlan(imported.plan,goal,E);
     if (plan) return plan;
+  }
+  if (goal && selectedRoutine === null) {
+    const saved = scheduledPlan();
+    if (saved) {
+      if (H.some(h=>h.planned?.date===saved.scheduled && h.feedback?.completion==='complete')) {
+        return {...saved,kind:'complete',minutes:0,blocks:[],reason:''};
+      }
+      return saved;
+    }
+    const weekday = new Date(Coach.trainingDate()+'T00:00:00Z').getUTCDay();
+    if (!goal.days.includes(weekday)) return {kind:'rest',goal,blocks:[],minutes:0};
   }
   return goal ? Coach.build(goal,E,H,profile,P,selectedRoutine) : {
     idx, blocks:routine(), minutes:30, rounds:3, rest:null, reason:''
@@ -53,6 +117,9 @@ function goalScreen() {
     + '<label>Fecha objetivo (opcional)<input name="deadline" type="date"></label>'
     + '<label>Prioridad secundaria<select name="secondary"><option value="">Ninguna</option>' + options + '</select></label>'
     + '<label>Tiempo por sesión<select name="minutes"><option>15</option><option>20</option><option>25</option><option selected>30</option></select></label>'
+    + '<details><summary>Días disponibles</summary><fieldset aria-label="Días disponibles">'
+    + checks(['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'].map((day,i)=>[String(i),day]),
+      'days',(current?.days || [0,1,2,3,4,5,6]).map(String)) + '</fieldset></details>'
     + '<details><summary>Material disponible</summary><ul>' + homeEquipment.map(item => '<li>' + safe(item) + '</li>').join('') + '</ul></details>'
     + '<details><summary>Ejercicios a evitar</summary><fieldset aria-label="Ejercicios a evitar">'
     + checks(Object.entries(E).map(([k,e]) => [k,e[0]]),'avoid',current?.avoid) + '</fieldset></details>'
@@ -79,15 +146,16 @@ function goalScreen() {
   form.onsubmit = event => {
     event.preventDefault();
     const data = new FormData(form);
-    const goal = personalGoal({...Object.fromEntries(data),avoid:data.getAll('avoid')});
-    if (!goal?.goal || !localWrite(accountKey('goal'),goal)) return alert('No se pudo guardar el objetivo.');
+    const goal = personalGoal({...Object.fromEntries(data),avoid:data.getAll('avoid'),days:data.getAll('days')});
+    if (!goal?.goal) return alert('Completa tu objetivo.');
     const tests = savedTests();
     if (goal.baseline && (current?.baseline !== goal.baseline || current.exercise !== goal.exercise || current.type !== goal.type)) {
       tests.push({date:Coach.date(Date.now()),exercise:goal.exercise,type:goal.type,value:goal.baseline});
-      localWrite(accountKey('tests'),tests);
     }
+    if (!saveCoachGoal(goal,tests)) return alert('No se pudo guardar el objetivo.');
     selectedRoutine = null;
     home();
+    syncCloud();
     queueArchive();
   };
 }
@@ -99,10 +167,30 @@ function feedbackForm() {
     + '<button class="primary">Guardar</button><button type="button" onclick="discardTraining()">Descartar</button></form>';
 }
 
+function exerciseVariants(exercise) {
+  const family = Coach.families[exercise.k];
+  if (!family) return [];
+  const goal = activeGoal();
+  return Object.keys(E).filter(key=>key!==exercise.k && Coach.families[key]===family
+    && timed.has(key)===timed.has(exercise.k) && unilateral.has(key)===unilateral.has(exercise.k)
+    && !goal?.avoid.includes(key)
+    && Coach.equipment(E[key][4]).every(item=>(goal?.equipment || homeEquipment).includes(item)));
+}
+
+function chooseVariant(key) {
+  const original = cur();
+  if (!active || phase!=='work' || pausedAt!==null || !exerciseVariants(original).includes(key)) return;
+  const [name,reps,,tech,mat] = E[key];
+  const intended = original.from || original.k;
+  plan[b][x] = {k:key,name,reps:Math.min(original.reps,reps),kg:0,tech,mat,...(key!==intended?{from:intended}:{})};
+  at=Date.now();
+  render();
+}
+
 function saveFeedback(event) {
   event.preventDefault();
   const data = new FormData(event.currentTarget);
-  const complete = rec.length === plan.flat().length * prescription.rounds;
+  const complete = rec.length === Coach.seriesCount(prescription);
   const completion = complete ? 'complete' : sessionSeconds >= prescription.minutes * 60 ? 'time' : 'other';
   commit(data.get('rating'),{completion,notes:String(data.get('notes') || '').trim()});
 }
@@ -183,7 +271,7 @@ function filesScreen() {
   const files = archivePayload();
   const canLink = typeof window.showDirectoryPicker === 'function';
   A.innerHTML = head() + '<h2>Archivos del entrenador</h2>'
-    + '<p>Historial de sesiones en Supabase. Los YAML son copias locales.</p>'
+    + '<p>Las sesiones, el objetivo y las propuestas sincronizadas se guardan en Supabase. Los YAML son copias locales.</p>'
     + (canLink ? '<button onclick="linkFolder()">Vincular carpeta local</button>' : '') + '<p id="archiveStatus" role="status">'
     + (folder?.owner === account.user.id ? 'Carpeta vinculada durante esta visita.' : '') + '</p>'
     + '<label>Descargar archivo <select id="coachFile">' + Object.keys(files).sort().map(path =>
