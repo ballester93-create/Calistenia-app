@@ -38,14 +38,15 @@ Formato de propuesta (`reps` indica segundos en los ejercicios cronometrados):
 
 Los identificadores válidos del catálogo están en `catalog.js`. Una propuesta admite también un día de descanso o bloques con valores independientes de `rounds`, `rest`, `between` y `exercises`. Para probar la app localmente, sirve la carpeta con un servidor HTTP en `localhost` y ábrela en el navegador.
 
-## Activar el agente nocturno
+## Agente nocturno desde Codex Desktop
 
-1. Ejecuta `supabase-coach.sql` y `supabase-training-config.sql` en **Supabase → SQL Editor**. Son migraciones adicionales para un proyecto que ya usa `supabase-setup.sql`. En la tabla `c30_training_config`, el administrador guarda el inventario y minutos de la cuenta. El usuario guarda sus textos de objetivo y nivel desde la app.
-2. En **GitHub → Settings → Secrets and variables → Actions**, configura `SUPABASE_URL`, `COACH_USER_ID` (el UUID de tu usuario de Supabase) y `COACH_MODEL` (un modelo compatible con Responses y modo JSON). Añade `SUPABASE_COACH_KEY` y `OPENAI_API_KEY` como secretos. La clave privada de Supabase solo se usa en el ejecutor.
-3. Establece `COACH_ENABLED=true` cuando quieras que se envíen al modelo el objetivo, el material y el historial reciente, incluidos los comentarios, para preparar la sesión. El proceso está preparado para las 21:15 de Canarias y también se puede lanzar desde **Actions → Preparar sesión de mañana**. No publica sesiones en GitHub: escribe en Supabase y valida material, exclusiones, cargas añadidas y duración antes de guardar.
-4. Comprueba en la app el apartado desplegable **Mañana**. El día correspondiente, **Recomendada** ofrecerá el plan. Si cambia el objetivo durante la generación, se descarta la propuesta antigua. Las repeticiones del proceso conservan el primer plan válido del mismo día y objetivo.
+La tarea local de Codex usa la suscripción de ChatGPT. Supabase es el almacén de la cuenta y de los planes.
 
-Pruebas locales del planificador nocturno: `node --test scripts/nightly-coach.test.cjs`.
+1. Prepara las tablas públicas con `supabase-setup.sql`, `supabase-coach.sql`, `supabase-training-config.sql` y `supabase-codex.sql`. El administrador de Supabase guarda los minutos y el inventario de la cuenta, y vincula la credencial local cifrada al usuario autorizado. El usuario guarda el objetivo y el nivel en la app.
+2. Prueba `node --use-env-proxy scripts/codex-coach.cjs check` desde el proyecto local. La tarea necesita acceso al dominio de Supabase y mantener el ordenador y Codex Desktop abiertos a la hora programada.
+3. La tarea lee el contexto autorizado con `read`, valida la propuesta y la envía con `publish`. Una propuesta válida para mañana aparece en **Mañana** y pasa a **Recomendada** ese día. Para cada fecha y versión del objetivo se conserva la primera propuesta guardada.
+
+Pruebas locales: `node --test scripts/coach.test.cjs`.
 
 ## Versión inicial
 - Peso actualizado en las series siguientes del mismo ejercicio.

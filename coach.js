@@ -198,6 +198,18 @@ const Coach = (() => {
   }
   const rules = (plan, index) => plan.blockRules?.[index] || {rounds:plan.rounds,rest:plan.rest,between:0};
   const seriesCount = plan => plan.blocks.reduce((n,block,i)=>n+block.length*rules(plan,i).rounds,0);
-  return {labels,groups,equipment,settings,canUse,allowedLoads,build,files,date,trainingDate,agentPlan,timedKeys,perSideKeys,families,rules,seriesCount};
+  function validateProposal(proposal, goal, catalog, history) {
+    const plan = agentPlan(proposal,goal,catalog);
+    if (!plan || plan.kind === 'rest') return plan;
+    for (const exercise of plan.blocks.flat()) {
+      const same = entry => entry && (entry.k ? entry.k === exercise.k : entry.name === exercise.name);
+      const records = history.find(session => session.records.some(same))?.records.filter(same) || [];
+      const recentKg = records.map(entry => entry.kg).filter(Number.isFinite).at(-1);
+      const maxKg = recentKg == null ? catalog[exercise.k][2] : recentKg + Math.max(2,Math.floor(recentKg*.10));
+      if (exercise.kg > maxKg) return null;
+    }
+    return plan;
+  }
+  return {labels,groups,equipment,settings,canUse,allowedLoads,build,files,date,trainingDate,agentPlan,validateProposal,timedKeys,perSideKeys,families,rules,seriesCount};
 })();
 if (typeof module !== 'undefined') module.exports = Coach;
