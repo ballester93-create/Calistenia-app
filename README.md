@@ -9,13 +9,13 @@ El histórico y nivel se guardan en localStorage, no en GitHub. Si se inicia ses
 
 ## Planificación por objetivo
 
-1. En **Menú → Mi objetivo**, elige una prioridad, si quieres mejorar o mantener, un ejercicio de referencia y el material disponible. Puedes indicar también una marca actual, una meta, un objetivo secundario y el tiempo de la sesión.
-2. **Tu próxima sesión** muestra la propuesta y el motivo. El planificador local aplica reglas sobre el objetivo y el histórico. Una valoración exigente reduce las próximas repeticiones comparables. Una sesión parcial por falta de tiempo reduce el volumen previsto. Las sustituciones solo se incorporan automáticamente si encajan con el material, las exclusiones y la disciplina.
-3. En **Resumen**, puedes añadir variantes, ejercicios omitidos, material usado y comentarios. Se guardan con la prescripción original y el registro de series. El texto libre queda disponible para revisión. El planificador local usa los campos estructurados y no llama a un modelo de IA.
+1. En **Menú → Mi objetivo**, elige una prioridad, si quieres mejorar o mantener y un ejercicio de referencia. El inventario personal es fijo e incluye los elásticos de 20 y 30 kg.
+2. El selector de la pantalla principal permite elegir **Recomendada** o una rutina concreta. El material de la sesión se consulta desplegando **Material**. El planificador aplica reglas sobre el objetivo y el histórico. Una sesión exigente reduce las próximas repeticiones comparables y una sesión cortada al llegar al límite de tiempo reduce el volumen previsto.
+3. Al terminar solo se pide el esfuerzo y un comentario opcional. Puedes contar en el comentario las variantes o el material que usaste. La app conserva el plan, las series y el tiempo automáticamente. Los comentarios quedan disponibles para revisión por un agente externo. El planificador local no interpreta el texto libre.
 
 ## Archivos del entrenador
 
-En **Menú → Archivos**, vincula una carpeta privada en un navegador compatible con File System Access. La app actualiza los archivos durante esa visita y guarda los datos en una subcarpeta separada por cuenta. En cualquier navegador puedes descargar cada archivo desde esa pantalla. El objetivo, las referencias y los archivos descargados son locales. **Histórico → Copia** incluye el objetivo y las referencias en la copia portátil.
+**Menú → Archivos** ofrece copias locales. En un navegador compatible con File System Access puedes vincular una carpeta privada para actualizar los archivos durante esa visita. En los demás puedes descargar cada archivo. El historial de sesiones se sincroniza con Supabase. El objetivo, las referencias y las propuestas importadas se guardan en el navegador. **Histórico → Copia** incluye el objetivo y las referencias. No hay un agente programado que lea Supabase ni que publique una sesión al día siguiente.
 
 - `goals.yaml`, `athlete.yaml` y `material.yaml` guardan el objetivo, el nivel, las exclusiones y el material disponible.
 - `tests.json` conserva las marcas de referencia anotadas al actualizar el objetivo.

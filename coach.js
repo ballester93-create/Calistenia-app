@@ -24,7 +24,7 @@ const Coach = (() => {
     }
     return seconds + rest * Math.max(0,blocks.length*rounds-1);
   }
-  function settings(value, catalog) {
+  function settings(value, catalog, fixedEquipment) {
     if (!value || !Object.hasOwn(groups, value.type) || !['improve','maintain'].includes(value.mode)) return null;
     const compatible = key => Object.hasOwn(catalog, key);
     const num = n => Number(n) > 0 && Number(n) <= 7200 ? Number(n) : null;
@@ -35,26 +35,29 @@ const Coach = (() => {
       secondary:Object.hasOwn(groups,value.secondary) && value.secondary !== value.type ? value.secondary : '',
       deadline:/^\d{4}-\d{2}-\d{2}$/.test(value.deadline || '') ? value.deadline : '',
       minutes:[15,20,25,30].includes(Number(value.minutes)) ? Number(value.minutes) : 30,
-      equipment:Array.isArray(value.equipment) ? value.equipment.filter(s => Object.values(catalog).some(e => equipment(e[4]).includes(s))) : [],
+      equipment:fixedEquipment ? [...fixedEquipment]
+        : Array.isArray(value.equipment) ? value.equipment.filter(s => Object.values(catalog).some(e => equipment(e[4]).includes(s))) : [],
       avoid:Array.isArray(value.avoid) ? value.avoid.filter(compatible) : []
     };
   }
-  function build(goal, catalog, history, level, templates) {
-    const completed = history.filter(h => h.planned?.goal?.type === goal.type && h.feedback?.completion === 'complete').length;
-    const secondary = goal.secondary && completed % 4 === 3 ? goal.secondary : '';
+  function build(goal, catalog, history, level, templates, routineIndex = null) {
+    const manual = routineIndex !== null;
+    const completed = history.filter(h => h.planned?.goal?.type === goal.type && h.planned?.source !== 'manual' && h.feedback?.completion === 'complete').length;
+    const secondary = !manual && goal.secondary && completed % 4 === 3 ? goal.secondary : '';
     const focus = secondary || goal.type;
     const primary = secondary ? groups[secondary][0] : goal.exercise;
-    const idx = focus === 'mobility' ? 5 : ['aerobic','intervals'].includes(focus) ? 4 : 1;
+    const idx = manual ? routineIndex : focus === 'mobility' ? 5 : ['aerobic','intervals'].includes(focus) ? 4 : 1;
     const available = key => Object.hasOwn(catalog,key) && !goal.avoid.includes(key)
       && equipment(catalog[key][4]).every(item => goal.equipment.includes(item));
     const extras = idx === 1 ? templates[[1,0,2][completed % 3]][1].flat() : [];
-    const keys = [...new Set([primary,...groups[focus],...extras,'pushup','pike','dead','mob','thor','hollow'])].filter(available);
+    const keys = [...new Set(manual ? templates[routineIndex][1].flat()
+      : [primary,...groups[focus],...extras,'pushup','pike','dead','mob','thor','hollow'])].filter(available);
     const latest = history.at(-1);
     const short = latest?.feedback?.completion === 'time';
     const limit = short || goal.minutes === 15 ? 4 : 6;
-    const reason = [labels[focus] + ' · ' + (goal.mode === 'maintain' ? 'Mantener.' : 'Mejorar.')];
+    const reason = [manual ? templates[routineIndex][0] : labels[focus] + ' · ' + (goal.mode === 'maintain' ? 'Mantener.' : 'Mejorar.')];
     if (short) reason.push('Reducimos los bloques tras una sesión que quedó a medias por falta de tiempo.');
-    if (!available(primary)) reason.push('El ejercicio objetivo no encaja con el material o las exclusiones actuales. La propuesta incluye ejercicios compatibles.');
+    if (!manual && !available(primary)) reason.push('El ejercicio objetivo no encaja con el material o las exclusiones actuales. La propuesta incluye ejercicios compatibles.');
     const selected = keys.slice(0,limit).map(k => {
       const [name, initial, initialKg, tech, mat] = catalog[k];
       const matching = z => z && (z.k ? z.k === k : z.name === name);
@@ -103,9 +106,9 @@ const Coach = (() => {
       }
       reason.push('Ajustamos la cantidad de trabajo al tiempo disponible.');
     }
-    return {idx,focus,goal,blocks,reason:reason.join(' '),minutes:goal.minutes,rounds,rest};
+    return {idx,focus,goal,manual,blocks,reason:reason.join(' '),minutes:goal.minutes,rounds,rest};
   }
-  function files(goal, level, history, pending, plan, tests) {
+  function files(goal, level, history, pending, plan, tests, fixedEquipment = []) {
     const byDay = new Map();
     for (const result of [...history,...(pending ? [pending] : [])]) {
       const day = date(result.planned?.started || result.date);
@@ -123,7 +126,7 @@ const Coach = (() => {
     return {
       'goals.yaml':{main:goal && {goal:goal.goal,type:goal.type,mode:goal.mode,exercise:goal.exercise,baseline:goal.baseline,target:goal.mode === 'maintain' ? goal.baseline : goal.target,deadline:goal.deadline},secondary:goal?.secondary ? [goal.secondary] : [],availability:{minutes_per_session:goal?.minutes || 30}},
       'athlete.yaml':{level,avoid:goal?.avoid || []},
-      'material.yaml':{equipment:goal?.equipment || []},
+      'material.yaml':{equipment:goal?.equipment || fixedEquipment},
       'tests.json':{results:tests},
       'plan.yaml':{goal:goal?.goal || '',focus:plan?.focus || '',why:plan?.reason || '',next_session:plan?.blocks || []},
       ...Object.fromEntries([...byDay].map(([day,entries]) => ['sessions/'+day+'.yaml',{date:day,sessions:entries}]))

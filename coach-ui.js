@@ -1,7 +1,15 @@
-let prescription, plannedSession, sessionTitle, folder, archiveQueue = Promise.resolve();
+const homeEquipment = Object.freeze([
+  'Banqueta', 'Barra', 'Chaleco', 'Cinturón', 'Elástico de 20 kg', 'Elástico de 30 kg',
+  'Escalón', 'Fitball', 'Kettlebell', 'Mancuerna', 'Paralelas'
+]);
+let prescription, plannedSession, sessionTitle, folder, selectedRoutine = null, archiveQueue = Promise.resolve();
+
+function personalGoal(value) {
+  return Coach.settings(value,E,homeEquipment);
+}
 
 function activeGoal() {
-  return account ? Coach.settings(localRead(accountKey('goal'),null),E) : null;
+  return account ? personalGoal(localRead(accountKey('goal'),null)) : null;
 }
 
 function savedTests() {
@@ -11,20 +19,27 @@ function savedTests() {
 function nextPrescription() {
   const goal = activeGoal();
   const imported = localRead(accountKey('agentPlan'),null);
-  if (goal && imported?.goal === JSON.stringify(goal)) {
+  if (goal && selectedRoutine === null && imported?.goal === JSON.stringify(goal)) {
     const plan = Coach.agentPlan(imported.plan,goal,E);
     if (plan) return plan;
   }
-  return goal ? Coach.build(goal,E,H,profile,P) : {
+  return goal ? Coach.build(goal,E,H,profile,P,selectedRoutine) : {
     idx, blocks:routine(), minutes:30, rounds:3, rest:null, reason:''
   };
+}
+
+function changeRoutine(value) {
+  const choice = value === '' ? null : Number(value);
+  if (choice !== null && (!Number.isInteger(choice) || choice < 0 || choice >= P.length)) return;
+  if (activeGoal()) selectedRoutine = choice;
+  else if (choice !== null) idx = choice;
+  home();
 }
 
 function goalScreen() {
   phase = 'goal';
   const current = activeGoal();
   const options = Object.entries(Coach.labels).map(([id,label]) => '<option value="' + id + '">' + label + '</option>').join('');
-  const materials = [...new Set(Object.values(E).flatMap(e => Coach.equipment(e[4])))].sort();
   const checks = (values, name, checked) => values.map(([key,label]) =>
     '<label><input type="checkbox" name="' + name + '" value="' + safe(key) + '"'
     + (checked?.includes(key) ? ' checked' : '') + '> ' + safe(label) + '</label>').join('');
@@ -38,10 +53,10 @@ function goalScreen() {
     + '<label>Fecha objetivo (opcional)<input name="deadline" type="date"></label>'
     + '<label>Prioridad secundaria<select name="secondary"><option value="">Ninguna</option>' + options + '</select></label>'
     + '<label>Tiempo por sesión<select name="minutes"><option>15</option><option>20</option><option>25</option><option selected>30</option></select></label>'
-    + '<fieldset><legend>Material disponible</legend>' + checks(materials.map(s => [s,s]),'equipment',current?.equipment) + '</fieldset>'
+    + '<details><summary>Material disponible</summary><ul>' + homeEquipment.map(item => '<li>' + safe(item) + '</li>').join('') + '</ul></details>'
     + '<details><summary>Ejercicios a evitar</summary><fieldset aria-label="Ejercicios a evitar">'
     + checks(Object.entries(E).map(([k,e]) => [k,e[0]]),'avoid',current?.avoid) + '</fieldset></details>'
-    + '<button class="primary">Guardar objetivo</button><button type="button" onclick="home()">Volver</button></form>';
+    + '<button class="primary">Guardar</button><button type="button" onclick="home()">Volver</button></form>';
   const form = document.getElementById('goalForm');
   const f = form.elements;
   for (const key of ['goal','type','mode','deadline','baseline','target','secondary','minutes']) {
@@ -64,47 +79,32 @@ function goalScreen() {
   form.onsubmit = event => {
     event.preventDefault();
     const data = new FormData(form);
-    const goal = Coach.settings({...Object.fromEntries(data),equipment:data.getAll('equipment'),avoid:data.getAll('avoid')},E);
+    const goal = personalGoal({...Object.fromEntries(data),avoid:data.getAll('avoid')});
     if (!goal?.goal || !localWrite(accountKey('goal'),goal)) return alert('No se pudo guardar el objetivo.');
     const tests = savedTests();
     if (goal.baseline && (current?.baseline !== goal.baseline || current.exercise !== goal.exercise || current.type !== goal.type)) {
       tests.push({date:Coach.date(Date.now()),exercise:goal.exercise,type:goal.type,value:goal.baseline});
       localWrite(accountKey('tests'),tests);
     }
+    selectedRoutine = null;
     home();
     queueArchive();
   };
 }
 
 function feedbackForm() {
-  const items = [...new Map(plan.flat().map(e => [e.k,e])).values()];
   return '<form id="feedbackForm" class="coach-form">'
-    + '<label>Cómo te fue<select name="completion"><option value="complete">Completé la sesión</option>'
-    + '<option value="time">Paré por falta de tiempo</option><option value="difficulty">Paré por dificultad</option>'
-    + '<option value="other">A medias por otro motivo</option></select></label>'
-    + '<label>Esfuerzo<select name="rating"><option>adecuada</option><option>fácil</option><option>exigente</option></select></label>'
-    + '<details><summary>Ejercicios y variantes</summary>' + items.map(e =>
-      '<fieldset><legend>' + safe(e.name) + '</legend>'
-      + '<p>' + rec.filter(z => z.k === e.k).map(z => z.reps + (z.unit === 's' ? ' s' : ' rep') + (z.kg ? ' · ' + z.kg + ' kg' : '')).join(' / ') + '</p>'
-      + '<label><input type="checkbox" name="skip-' + e.k + '"> Lo omití</label>'
-      + '<label>Sustitución<select name="replace-' + e.k + '"><option value="">Sin cambio</option>'
-      + Object.entries(E).filter(([k]) => k !== e.k).map(([k,v]) => '<option value="' + k + '">' + safe(v[0]) + '</option>').join('')
-      + '</select></label><label>Variante o motivo<input name="variant-' + e.k + '" maxlength="180" placeholder="Con banda azul"></label></fieldset>').join('')
-    + '</details><label>Material que usaste<input name="used" maxlength="250" value="'
-    + safe([...new Set(plan.flat().flatMap(e => Coach.equipment(e.mat)))].join(', ')) + '"></label>'
-    + '<label>Comentarios para la próxima sesión<textarea name="notes" maxlength="1000" rows="3" placeholder="Cómo te sentiste, qué ajustarías…"></textarea></label>'
-    + '<button class="primary">Guardar sesión</button><button type="button" onclick="discardTraining()">Descartar</button></form>';
+    + '<label>Esfuerzo<select name="rating"><option value="adecuada">Adecuado</option><option value="fácil">Fácil</option><option value="exigente">Exigente</option></select></label>'
+    + '<label>Comentarios<textarea name="notes" maxlength="1000" rows="3"></textarea></label>'
+    + '<button class="primary">Guardar</button><button type="button" onclick="discardTraining()">Descartar</button></form>';
 }
 
 function saveFeedback(event) {
   event.preventDefault();
   const data = new FormData(event.currentTarget);
-  const changes = [...new Set(plan.flat().map(e => e.k))].map(k => ({
-    k, skipped:data.has('skip-'+k), replacement:String(data.get('replace-'+k) || ''),
-    variant:String(data.get('variant-'+k) || '').trim()
-  })).filter(z => z.skipped || z.replacement || z.variant);
-  commit(data.get('rating'),{completion:data.get('completion'),material:String(data.get('used')).trim(),
-    notes:String(data.get('notes')).trim(),changes});
+  const complete = rec.length === plan.flat().length * prescription.rounds;
+  const completion = complete ? 'complete' : sessionSeconds >= prescription.minutes * 60 ? 'time' : 'other';
+  commit(data.get('rating'),{completion,notes:String(data.get('notes') || '').trim()});
 }
 
 function discardTraining() {
@@ -118,7 +118,7 @@ function discardTraining() {
 }
 
 function archivePayload() {
-  return Coach.files(activeGoal(),profile,H,plannedSession,nextPrescription(),savedTests());
+  return Coach.files(activeGoal(),profile,H,plannedSession,nextPrescription(),savedTests(),homeEquipment);
 }
 
 async function writeArchive(directory, entries) {
@@ -162,7 +162,7 @@ function queueArchive() {
 }
 
 async function linkFolder() {
-  if (!window.showDirectoryPicker) return alert('Este navegador no permite vincular una carpeta. Puedes descargar los archivos.');
+  if (!window.showDirectoryPicker) return;
   const owner = account.user.id;
   try {
     const base = await window.showDirectoryPicker({mode:'readwrite'});
@@ -181,9 +181,10 @@ async function linkFolder() {
 function filesScreen() {
   phase = 'files';
   const files = archivePayload();
+  const canLink = typeof window.showDirectoryPicker === 'function';
   A.innerHTML = head() + '<h2>Archivos del entrenador</h2>'
-    + '<p>Guarda el perfil, el plan y las sesiones por fecha en una carpeta privada.</p>'
-    + '<button onclick="linkFolder()">Vincular carpeta</button><p id="archiveStatus" role="status">'
+    + '<p>Historial de sesiones en Supabase. Los YAML son copias locales.</p>'
+    + (canLink ? '<button onclick="linkFolder()">Vincular carpeta local</button>' : '') + '<p id="archiveStatus" role="status">'
     + (folder?.owner === account.user.id ? 'Carpeta vinculada durante esta visita.' : '') + '</p>'
     + '<label>Descargar archivo <select id="coachFile">' + Object.keys(files).sort().map(path =>
       '<option>' + safe(path) + '</option>').join('') + '</select></label>'
