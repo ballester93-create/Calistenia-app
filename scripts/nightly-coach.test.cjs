@@ -34,6 +34,7 @@ function fixture(settings = {goal,revision:'initial'}) {
   const db = async (table,params,body)=>{
     assert.ok(params.user_id==='eq.fixture' || body?.user_id==='fixture');
     if (table==='c30_coach_settings') return [settings];
+    if (table==='c30_training_config') return [{minutes:20,inventory:goal.equipment.map(id=>({id}))}];
     if (table==='c30_sessions') return [{payload:{date:now-86400000,rating:'exigente',
       records:[{k:'pull',reps:3,kg:0}],feedback:{notes:'Perdí control al final'}}}];
     if (body) {writes.push(body);return}
@@ -70,4 +71,24 @@ test('respeta días libres y descarta propuestas si se cambió el objetivo duran
     return proposal;
   },userId:'fixture',now});
   assert.equal(changed.writes.length,0);
+});
+
+test('el texto del nivel llega al agente y el perfil privado fija el tiempo y los pesos',async()=>{
+  const {db,writes}=fixture({goal:{goal:'Quiero entrenar con regularidad',levelNotes:'Vuelvo después de una pausa'},revision:'initial'});
+  const minutes=30;
+  const inventory=[{id:'Mancuerna',weights:[6,10],pairWeights:[6]},{id:'Kettlebell',weights:[6,8]}];
+  const withInventory=(table,...args)=>table==='c30_training_config'
+    ? Promise.resolve([{minutes,inventory,blocked_variants:['pull20']}])
+    : db(table,...args);
+  const weightPlan = {kind:'work',why:'Primera toma de contacto.',minutes:30,warmup:180,
+    blocks:[{rounds:2,rest:60,exercises:[{k:'row',reps:5,kg:6}]}]};
+  await run({db:withInventory,userId:'fixture',now,generate:async input=>{
+    assert.equal(input.goal.levelNotes,'Vuelvo después de una pausa');
+    assert.equal(input.goal.minutes,minutes);
+    assert.deepEqual(input.catalog.find(x=>x.id==='row').availableKg,[0,6,10]);
+    assert.deepEqual(input.catalog.find(x=>x.id==='lat').availableKg,[0,6]);
+    assert.ok(!input.catalog.some(x=>x.id==='pull20'));
+    return weightPlan;
+  }});
+  assert.equal(writes.length,1);
 });

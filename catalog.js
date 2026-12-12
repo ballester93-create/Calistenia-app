@@ -1,5 +1,6 @@
 const TrainingCatalog = {
 pushup:['Flexión',8,0,'Manos bajo los hombros y cuerpo alineado. Baja con control.',''],
+pushhandles:['Flexión con agarraderas',8,0,'Apoya las agarraderas de forma estable. Mantén el cuerpo alineado y baja con control.','Agarraderas'],
 march:['Marcha continua',90,0,'Camina en el sitio a un ritmo constante que te permita hablar.',''],
 side:['Pasos laterales',60,0,'Da pasos alternos a derecha e izquierda sin saltar.',''],
 marchfast:['Marcha rápida',30,0,'Marcha elevando las rodillas a un ritmo vivo y controlado.',''],
@@ -40,6 +41,8 @@ pull30:['Dominada con elástico de 30 kg',5,0,'Usa una barra y un anclaje establ
 pull20:['Dominada con elástico de 20 kg',4,0,'Usa una barra y un anclaje estables. Controla el descenso sin soltar el elástico bajo tensión.','Barra + Elástico de 20 kg'],
 pushupincline:['Flexión inclinada',8,0,'Apoya las manos en una banqueta estable y mantén el cuerpo alineado.','Banqueta'],
 squatbody:['Sentadilla sin lastre',10,0,'Flexiona cadera y rodillas y sube con control.',''],
+bandrow20:['Remo con elástico de 20 kg',10,0,'Usa el anclaje que tienes montado en la barra y tira sin sacudidas.','Anclaje de elásticos + Elástico de 20 kg'],
+bandrow30:['Remo con elástico de 30 kg',8,0,'Usa el anclaje que tienes montado en la barra y vuelve con control.','Anclaje de elásticos + Elástico de 30 kg'],
 marchlow:['Marcha suave',90,0,'Camina en el sitio a ritmo cómodo y constante.','']
 };
 if (typeof module !== 'undefined') module.exports = TrainingCatalog;

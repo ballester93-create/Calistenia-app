@@ -1,11 +1,11 @@
-const homeEquipment = Object.freeze([
-  'Banqueta', 'Barra', 'Chaleco', 'Cinturón', 'Elástico de 20 kg', 'Elástico de 30 kg',
-  'Escalón', 'Fitball', 'Kettlebell', 'Mancuerna', 'Paralelas'
-]);
 let prescription, plannedSession, sessionTitle, folder, selectedRoutine = null, archiveQueue = Promise.resolve();
 
+function trainingConfig() {
+  return account ? localRead(accountKey('trainingConfig'),{minutes:30,inventory:[]}) : {minutes:30,inventory:[]};
+}
+
 function personalGoal(value) {
-  return Coach.settings(value,E,homeEquipment);
+  return Coach.settings(value,E,trainingConfig());
 }
 
 function activeGoal() {
@@ -31,12 +31,17 @@ function scheduledPlan(day = Coach.trainingDate()) {
 async function syncCoachCloud(jwt,uid) {
   const key = accountKey('coachPrefs');
   const planKey = accountKey('dailyPlans');
+  const configKey = accountKey('trainingConfig');
   const sent = localRead(key,null);
   const legacy = activeGoal();
   const legacyTests = savedTests();
   const path = '/rest/v1/c30_coach_settings';
   const fetchSettings = async () => (await request(path+'?select=revision,goal,tests&user_id=eq.'+encodeURIComponent(uid),{},jwt))[0];
   try {
+    const [config] = await request('/rest/v1/c30_training_config?select=minutes,inventory,blocked_variants&user_id=eq.'
+      +encodeURIComponent(uid),{},jwt);
+    if (account?.user.id !== uid) return false;
+    if (config) localWrite(configKey,config);
     let remote;
     if (sent?.dirty) {
       const {revision,goal,tests} = sent;
@@ -87,9 +92,11 @@ function nextPrescription() {
     const weekday = new Date(Coach.trainingDate()+'T00:00:00Z').getUTCDay();
     if (!goal.days.includes(weekday)) return {kind:'rest',goal,blocks:[],minutes:0};
   }
-  return goal ? Coach.build(goal,E,H,profile,P,selectedRoutine) : {
-    idx, blocks:routine(), minutes:30, rounds:3, rest:null, reason:''
-  };
+  if (goal) return Coach.build(goal,E,H,profile,P,selectedRoutine);
+  const defaults = personalGoal({goal:''});
+  const preset = Coach.build(defaults,E,H,profile,P,idx);
+  // Keep the legacy selector usable before the athlete saves an objective.
+  return {...preset,goal:null};
 }
 
 function changeRoutine(value) {
@@ -103,56 +110,25 @@ function changeRoutine(value) {
 function goalScreen() {
   phase = 'goal';
   const current = activeGoal();
-  const options = Object.entries(Coach.labels).map(([id,label]) => '<option value="' + id + '">' + label + '</option>').join('');
-  const checks = (values, name, checked) => values.map(([key,label]) =>
-    '<label><input type="checkbox" name="' + name + '" value="' + safe(key) + '"'
-    + (checked?.includes(key) ? ' checked' : '') + '> ' + safe(label) + '</label>').join('');
+  const config = trainingConfig();
+  const inventory = config.inventory.map(item => '<li>' + safe(item.label || item.id) + '</li>').join('');
   A.innerHTML = head() + '<h2>Mi objetivo</h2><form id="goalForm" class="coach-form">'
-    + '<label>¿Qué quieres conseguir?<input name="goal" maxlength="180" required placeholder="Hacer 10 dominadas seguidas"></label>'
-    + '<label>Prioridad<select name="type">' + options + '</select></label>'
-    + '<label>Quiero<select name="mode"><option value="improve">Mejorar</option><option value="maintain">Mantener mi nivel</option></select></label>'
-    + '<label>Ejercicio de referencia<select name="exercise"></select></label>'
-    + '<label><span id="baselineLabel">Marca actual</span><input name="baseline" type="number" step="any" min="0.1" max="7200"></label>'
-    + '<label id="targetField"><span id="targetLabel">Meta</span><input name="target" type="number" step="any" min="0.1" max="7200"></label>'
-    + '<label>Fecha objetivo (opcional)<input name="deadline" type="date"></label>'
-    + '<label>Prioridad secundaria<select name="secondary"><option value="">Ninguna</option>' + options + '</select></label>'
-    + '<label>Tiempo por sesión<select name="minutes"><option>15</option><option>20</option><option>25</option><option selected>30</option></select></label>'
-    + '<details><summary>Días disponibles</summary><fieldset aria-label="Días disponibles">'
-    + checks(['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'].map((day,i)=>[String(i),day]),
-      'days',(current?.days || [0,1,2,3,4,5,6]).map(String)) + '</fieldset></details>'
-    + '<details><summary>Material disponible</summary><ul>' + homeEquipment.map(item => '<li>' + safe(item) + '</li>').join('') + '</ul></details>'
-    + '<details><summary>Ejercicios a evitar</summary><fieldset aria-label="Ejercicios a evitar">'
-    + checks(Object.entries(E).map(([k,e]) => [k,e[0]]),'avoid',current?.avoid) + '</fieldset></details>'
+    + '<label>Objetivo<textarea name="goal" maxlength="3000" rows="4" required>'
+    + safe(current?.goal || '') + '</textarea></label>'
+    + '<label>Nivel<textarea name="levelNotes" maxlength="3000" rows="4">'
+    + safe(current?.levelNotes || '') + '</textarea></label>'
+    + '<p>'+config.minutes+' min por sesión</p>'
+    + (inventory ? '<details><summary>Material disponible</summary><ul>'+inventory+'</ul></details>' : '')
     + '<button class="primary">Guardar</button><button type="button" onclick="home()">Volver</button></form>';
   const form = document.getElementById('goalForm');
-  const f = form.elements;
-  for (const key of ['goal','type','mode','deadline','baseline','target','secondary','minutes']) {
-    if (current && current[key] != null) f[key].value = current[key];
-  }
-  function updateExercises() {
-    f.exercise.innerHTML = Coach.groups[f.type.value].map(k => '<option value="' + k + '">' + E[k][0] + '</option>').join('');
-    if (f.type.value === current?.type) f.exercise.value = current.exercise;
-    updateUnits();
-  }
-  function updateUnits() {
-    const unit = f.type.value === 'strength' ? 'kg en una serie comparable' : timed.has(f.exercise.value) ? 'segundos' : 'repeticiones';
-    document.getElementById('baselineLabel').textContent = 'Marca actual (' + unit + ', opcional)';
-    document.getElementById('targetLabel').textContent = 'Meta (' + unit + ', opcional)';
-    document.getElementById('targetField').hidden = f.mode.value === 'maintain';
-  }
-  f.type.onchange = updateExercises;
-  f.exercise.onchange = f.mode.onchange = updateUnits;
-  updateExercises();
   form.onsubmit = event => {
     event.preventDefault();
     const data = new FormData(form);
-    const goal = personalGoal({...Object.fromEntries(data),avoid:data.getAll('avoid'),days:data.getAll('days')});
-    if (!goal?.goal) return alert('Completa tu objetivo.');
-    const tests = savedTests();
-    if (goal.baseline && (current?.baseline !== goal.baseline || current.exercise !== goal.exercise || current.type !== goal.type)) {
-      tests.push({date:Coach.date(Date.now()),exercise:goal.exercise,type:goal.type,value:goal.baseline});
-    }
-    if (!saveCoachGoal(goal,tests)) return alert('No se pudo guardar el objetivo.');
+    const goal = {goal:String(data.get('goal') || '').trim(),levelNotes:String(data.get('levelNotes') || '').trim()};
+    if (!goal.goal) return alert('Completa tu objetivo.');
+    if (current?.avoid.length) goal.avoid = current.avoid;
+    if (current?.days.length !== undefined) goal.days = current.days;
+    if (!saveCoachGoal(goal,savedTests())) return alert('No se pudo guardar el objetivo.');
     selectedRoutine = null;
     home();
     syncCloud();
@@ -171,10 +147,10 @@ function exerciseVariants(exercise) {
   const family = Coach.families[exercise.k];
   if (!family) return [];
   const goal = activeGoal();
+  const limits = goal || personalGoal({goal:''});
   return Object.keys(E).filter(key=>key!==exercise.k && Coach.families[key]===family
     && timed.has(key)===timed.has(exercise.k) && unilateral.has(key)===unilateral.has(exercise.k)
-    && !goal?.avoid.includes(key)
-    && Coach.equipment(E[key][4]).every(item=>(goal?.equipment || homeEquipment).includes(item)));
+    && Coach.canUse(key,E,limits));
 }
 
 function chooseVariant(key) {
@@ -206,7 +182,7 @@ function discardTraining() {
 }
 
 function archivePayload() {
-  return Coach.files(activeGoal(),profile,H,plannedSession,nextPrescription(),savedTests(),homeEquipment);
+  return Coach.files(activeGoal(),profile,H,plannedSession,nextPrescription(),savedTests(),trainingConfig().inventory);
 }
 
 async function writeArchive(directory, entries) {

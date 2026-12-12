@@ -1,7 +1,8 @@
 // The JSON notation written below is also valid YAML 1.2.
 const Coach = (() => {
-  const labels = {strength:'Fuerza', reps:'Repeticiones', aerobic:'Cardio sostenido', intervals:'Intervalos', mobility:'Movilidad'};
+  const labels = {general:'Sesión',strength:'Fuerza', reps:'Repeticiones', aerobic:'Cardio sostenido', intervals:'Intervalos', mobility:'Movilidad'};
   const groups = {
+    general:['pushup','squatbody','dead','march','mob','thor'],
     strength:['wp','pull','dip','push','sq','pike','row','press','pushup'],
     reps:['pull','chin','dip','pushup','diamond','pike','sq','pull20','pull30','pushupincline','squatbody'],
     aerobic:['march','side','step','marchlow'], intervals:['marchfast','bur','swing','step'],
@@ -16,7 +17,7 @@ const Coach = (() => {
   const perSideKeys = new Set(['bul','step','rdl','row','arch','curl','hammer','press','dead']);
   const families = {
     pull:'dominada', chin:'dominada', pull20:'dominada', pull30:'dominada', wp:'dominada',
-    pushup:'flexión', pushupincline:'flexión', push:'flexión', decl:'flexión', diamond:'flexión', arch:'flexión',
+    pushup:'flexión', pushhandles:'flexión', pushupincline:'flexión', push:'flexión', decl:'flexión', diamond:'flexión', arch:'flexión',
     sq:'sentadilla', squatbody:'sentadilla', march:'marcha', marchlow:'marcha', marchfast:'marcha'
   };
   function trainingDate(time = Date.now(), offset = 0) {
@@ -34,22 +35,36 @@ const Coach = (() => {
     }
     return seconds + rest * Math.max(0,blocks.length*rounds-1);
   }
-  function settings(value, catalog, fixedEquipment) {
-    if (!value || !Object.hasOwn(groups, value.type) || !['improve','maintain'].includes(value.mode)) return null;
+  function settings(value, catalog, configuration) {
+    if (!value || typeof value.goal !== 'string') return null;
     const compatible = key => Object.hasOwn(catalog, key);
     const num = n => Number(n) > 0 && Number(n) <= 7200 ? Number(n) : null;
+    const type = Object.hasOwn(groups,value.type) ? value.type : 'general';
+    const inventory = Array.isArray(configuration?.inventory) ? configuration.inventory : null;
     return {
-      goal:String(value.goal || '').trim().slice(0,180), type:value.type, mode:value.mode,
-      exercise:groups[value.type].includes(value.exercise) && compatible(value.exercise) ? value.exercise : groups[value.type][0],
+      goal:value.goal.trim().slice(0,3000), levelNotes:String(value.levelNotes || '').trim().slice(0,3000),
+      type, mode:['improve','maintain'].includes(value.mode) ? value.mode : 'unspecified',
+      exercise:groups[type].includes(value.exercise) && compatible(value.exercise) ? value.exercise : groups[type][0],
       baseline:num(value.baseline), target:num(value.target),
-      secondary:Object.hasOwn(groups,value.secondary) && value.secondary !== value.type ? value.secondary : '',
+      secondary:Object.hasOwn(groups,value.secondary) && value.secondary !== type ? value.secondary : '',
       deadline:/^\d{4}-\d{2}-\d{2}$/.test(value.deadline || '') ? value.deadline : '',
-      minutes:[15,20,25,30].includes(Number(value.minutes)) ? Number(value.minutes) : 30,
+      minutes:configuration?.minutes ?? ([15,20,25,30].includes(Number(value.minutes)) ? Number(value.minutes) : 30),
       days:Array.isArray(value.days) ? [...new Set(value.days.map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=6))] : [0,1,2,3,4,5,6],
-      equipment:fixedEquipment ? [...fixedEquipment]
+      equipment:inventory ? inventory.map(item=>item.id)
         : Array.isArray(value.equipment) ? value.equipment.filter(s => Object.values(catalog).some(e => equipment(e[4]).includes(s))) : [],
+      inventory,
+      blockedVariants:configuration?.blocked_variants || [],
       avoid:Array.isArray(value.avoid) ? value.avoid.filter(compatible) : []
     };
+  }
+  const canUse = (key,catalog,goal) => Object.hasOwn(catalog,key) && !goal.avoid.includes(key)
+    && !goal.blockedVariants?.includes(key) && equipment(catalog[key][4]).every(item=>goal.equipment.includes(item));
+  function allowedLoads(key,catalog,goal) {
+    if (!catalog[key][2]) return [0];
+    if (!goal?.inventory) return null;
+    const items = equipment(catalog[key][4]).map(id=>goal.inventory.find(item=>item.id===id)).filter(Boolean);
+    const pair = ['thrust','lat','rear'].includes(key);
+    return [...new Set([0,...items.flatMap(item=>pair && item.id==='Mancuerna' ? item.pairWeights || [] : item.weights || [])])].sort((a,b)=>a-b);
   }
   function build(goal, catalog, history, level, templates, routineIndex = null) {
     const manual = routineIndex !== null;
@@ -58,15 +73,14 @@ const Coach = (() => {
     const focus = secondary || goal.type;
     const primary = secondary ? groups[secondary][0] : goal.exercise;
     const idx = manual ? routineIndex : focus === 'mobility' ? 5 : ['aerobic','intervals'].includes(focus) ? 4 : 1;
-    const available = key => Object.hasOwn(catalog,key) && !goal.avoid.includes(key)
-      && equipment(catalog[key][4]).every(item => goal.equipment.includes(item));
+    const available = key => canUse(key,catalog,goal);
     const extras = idx === 1 ? templates[[1,0,2][completed % 3]][1].flat() : [];
     const keys = [...new Set(manual ? templates[routineIndex][1].flat()
       : [primary,...groups[focus],...extras,'pushup','pike','dead','mob','thor','hollow'])].filter(available);
     const latest = history.at(-1);
     const short = latest?.feedback?.completion === 'time';
     const limit = short || goal.minutes === 15 ? 4 : 6;
-    const reason = [manual ? templates[routineIndex][0] : labels[focus] + ' · ' + (goal.mode === 'maintain' ? 'Mantener.' : 'Mejorar.')];
+    const reason = [manual ? templates[routineIndex][0] : labels[focus] + (goal.mode === 'unspecified' ? '.' : goal.mode === 'maintain' ? ' · Mantener.' : ' · Mejorar.')];
     if (short) reason.push('Reducimos los bloques tras una sesión que quedó a medias por falta de tiempo.');
     if (!manual && !available(primary)) reason.push('El ejercicio objetivo no encaja con el material o las exclusiones actuales. La propuesta incluye ejercicios compatibles.');
     const selected = keys.slice(0,limit).map(k => {
@@ -101,12 +115,13 @@ const Coach = (() => {
       const adopted = available(change?.replacement) && groups[focus].includes(change.replacement) ? change.replacement : k;
       const [actualName, actualReps, , actualTech, actualMaterial] = catalog[adopted];
       if (adopted !== k && k === primary) reason.push('La propuesta conserva ' + actualName + ', la sustitución que registraste.');
+      const weights = allowedLoads(k,catalog,goal);
       return adopted === k
-        ? {k,name,reps:Math.min(300,reps),kg,tech,mat}
+        ? {k,name,reps:Math.min(300,reps),kg:weights ? weights.filter(n=>n<=kg).at(-1) : kg,tech,mat}
         : {k:adopted,name:actualName,reps:actualReps,kg:0,tech:actualTech,mat:actualMaterial};
     }).filter((e,i,items) => items.findIndex(x => x.k === e.k) === i);
     const blocks = Array.from({length:Math.ceil(selected.length/2)},(_,i) => selected.slice(i*2,i*2+2));
-    const rest = {strength:75,reps:55,aerobic:20,intervals:50,mobility:25}[focus];
+    const rest = {general:55,strength:75,reps:55,aerobic:20,intervals:50,mobility:25}[focus];
     let rounds = short || goal.minutes < 25 ? 2 : 3;
     if (estimate(blocks,rounds,rest) > goal.minutes*60) {
       if (rounds > 2) rounds--;
@@ -136,8 +151,8 @@ const Coach = (() => {
     }
     return {
       'goals.yaml':{main:goal && {goal:goal.goal,type:goal.type,mode:goal.mode,exercise:goal.exercise,baseline:goal.baseline,target:goal.mode === 'maintain' ? goal.baseline : goal.target,deadline:goal.deadline},secondary:goal?.secondary ? [goal.secondary] : [],availability:{minutes_per_session:goal?.minutes || 30,days:goal?.days || []}},
-      'athlete.yaml':{level,avoid:goal?.avoid || []},
-      'material.yaml':{equipment:goal?.equipment || fixedEquipment},
+      'athlete.yaml':{level,notes:goal?.levelNotes || '',avoid:goal?.avoid || []},
+      'material.yaml':{equipment:goal?.inventory || goal?.equipment || fixedEquipment},
       'tests.json':{results:tests},
       'plan.yaml':{goal:goal?.goal || '',focus:plan?.focus || '',date:plan?.scheduled || null,why:plan?.reason || '',
         next_session:plan?.blocks?.map((exercises,i)=>({...rules(plan,i),exercises})) || []},
@@ -164,11 +179,12 @@ const Coach = (() => {
       const rules = {rounds:block.rounds,rest:block.rest,between:block.between ?? 0};
       const exercises = [];
       for (const item of block.exercises) {
-        if (!item || !Object.hasOwn(catalog,item.k) || goal.avoid.includes(item.k)
+        if (!item || !canUse(item.k,catalog,goal)
           || !valid(item.reps,1,timedKeys.has(item.k) ? 1800 : 100)
           || !valid(item.kg,0,100)) return null;
-        const [name,,standardKg,tech,mat] = catalog[item.k];
-        if (!equipment(mat).every(s => goal.equipment.includes(s)) || (item.kg && !standardKg)) return null;
+        const [name,,,tech,mat] = catalog[item.k];
+        const weights = allowedLoads(item.k,catalog,goal);
+        if (weights && !weights.includes(item.kg)) return null;
         seconds += (timedKeys.has(item.k) ? item.reps : Math.max(20,item.reps*3*(perSideKeys.has(item.k) ? 2 : 1))) * rules.rounds;
         exercises.push({k:item.k,name,reps:item.reps,kg:item.kg,tech,mat});
       }
@@ -182,6 +198,6 @@ const Coach = (() => {
   }
   const rules = (plan, index) => plan.blockRules?.[index] || {rounds:plan.rounds,rest:plan.rest,between:0};
   const seriesCount = plan => plan.blocks.reduce((n,block,i)=>n+block.length*rules(plan,i).rounds,0);
-  return {labels,groups,equipment,settings,build,files,date,trainingDate,agentPlan,timedKeys,perSideKeys,families,rules,seriesCount};
+  return {labels,groups,equipment,settings,canUse,allowedLoads,build,files,date,trainingDate,agentPlan,timedKeys,perSideKeys,families,rules,seriesCount};
 })();
 if (typeof module !== 'undefined') module.exports = Coach;

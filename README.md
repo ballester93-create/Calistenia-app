@@ -9,7 +9,7 @@ El histórico y nivel se guardan en localStorage, no en GitHub. Si se inicia ses
 
 ## Planificación por objetivo
 
-1. En **Menú → Mi objetivo**, elige una prioridad, si quieres mejorar o mantener y un ejercicio de referencia. El inventario personal es fijo e incluye los elásticos de 20 y 30 kg.
+1. En **Menú → Mi objetivo**, escribe con tus palabras qué quieres conseguir y cómo es tu nivel actual. El inventario y los minutos por sesión vienen del perfil privado de Supabase.
 2. El selector de inicio permite elegir **Recomendada** o una rutina concreta. La recomendación usa la propuesta del día guardada en Supabase. Si todavía no hay una, aplica reglas locales. Consulta el material desplegando **Material** en la sesión.
 3. Las sesiones del agente admiten bloques independientes, con rondas y descansos propios, cardio continuo y días de descanso. Durante un ejercicio puedes seleccionar una variante compatible si existe. El registro guarda el ejercicio propuesto y el que hiciste realmente.
 4. Al terminar solo se pide el esfuerzo y un comentario opcional. La app conserva el plan, las series y el tiempo automáticamente. El agente nocturno dispone del comentario cuando el historial se ha sincronizado.
@@ -40,7 +40,7 @@ Los identificadores válidos del catálogo están en `catalog.js`. Una propuesta
 
 ## Activar el agente nocturno
 
-1. Ejecuta `supabase-coach.sql` en **Supabase → SQL Editor**. Es una migración adicional para un proyecto que ya usa `supabase-setup.sql`. Abre la app con tu cuenta y guarda el objetivo y los días disponibles para sincronizarlos.
+1. Ejecuta `supabase-coach.sql` y `supabase-training-config.sql` en **Supabase → SQL Editor**. Son migraciones adicionales para un proyecto que ya usa `supabase-setup.sql`. En la tabla `c30_training_config`, el administrador guarda el inventario y minutos de la cuenta. El usuario guarda sus textos de objetivo y nivel desde la app.
 2. En **GitHub → Settings → Secrets and variables → Actions**, configura `SUPABASE_URL`, `COACH_USER_ID` (el UUID de tu usuario de Supabase) y `COACH_MODEL` (un modelo compatible con Responses y modo JSON). Añade `SUPABASE_COACH_KEY` y `OPENAI_API_KEY` como secretos. La clave privada de Supabase solo se usa en el ejecutor.
 3. Establece `COACH_ENABLED=true` cuando quieras que se envíen al modelo el objetivo, el material y el historial reciente, incluidos los comentarios, para preparar la sesión. El proceso está preparado para las 21:15 de Canarias y también se puede lanzar desde **Actions → Preparar sesión de mañana**. No publica sesiones en GitHub: escribe en Supabase y valida material, exclusiones, cargas añadidas y duración antes de guardar.
 4. Comprueba en la app el apartado desplegable **Mañana**. El día correspondiente, **Recomendada** ofrecerá el plan. Si cambia el objetivo durante la generación, se descarta la propuesta antigua. Las repeticiones del proceso conservan el primer plan válido del mismo día y objetivo.
