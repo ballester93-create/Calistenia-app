@@ -42,11 +42,11 @@ function initialize() {
   console.log(createHash('sha256').update(readToken(),'utf8').digest('hex'));
 }
 
-async function rpc(name, data = {}) {
+async function rpc(name, data = {}, token = readToken()) {
   const app = fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
   const server = app.match(/const SB='(https:\/\/[a-z0-9]+\.supabase\.co)', SBKEY='(sb_publishable_[a-zA-Z0-9_-]+)'/);
   if (!server) throw Error('No se encontró la configuración pública de Calistenia.');
-  const body = JSON.stringify({...data,p_token:readToken()});
+  const body = JSON.stringify({...data,p_token:token});
   let response;
   try {
     response = await fetch(server[1]+'/rest/v1/rpc/'+name,{
@@ -87,4 +87,7 @@ async function main(action) {
   console.log(JSON.stringify(result));
 }
 
-main(process.argv[2]).catch(error=>{console.error(error.message);process.exitCode=1;});
+if (require.main === module) {
+  main(process.argv[2]).catch(error=>{console.error(error.message);process.exitCode=1;});
+}
+module.exports = {rpc};
