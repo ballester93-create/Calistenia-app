@@ -1,12 +1,29 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#121715"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.svg"><title>CALISTHENICS 30</title><style>
+.history-card{display:grid;grid-template-rows:1.5em 1.4em 1.4em 2.75rem;gap:.45rem;min-width:0}
+.history-card h3,.history-card p{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.4}
+.history-card h3{font-size:1.05rem}
+.history-card .history-meta,.history-card .history-preview{color:#b1c2b7;font-size:.875rem}
+.history-card .history-details{justify-self:start;margin:0;padding:0 .8rem;color:#b7e6bf}
+.history-dialog{width:min(28rem,calc(100% - 2rem));max-height:calc(100% - 2rem);padding:1rem;color:#edf4ef;background:#25322b;border:1px solid #53665a;border-radius:14px;overflow:auto}
+.history-dialog::backdrop{background:#0009}
+.history-dialog h2{overflow-wrap:anywhere}
+.history-dialog p{white-space:pre-wrap;overflow-wrap:anywhere}
+.history-dialog ul{padding-left:1.25rem;overflow-wrap:anywhere}
+.history-dialog li{margin-block:.45rem}
 *{box-sizing:border-box}body{margin:0;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:#121715;color:#edf4ef;font:16px system-ui;transition:background .25s}main{max-width:480px;margin:auto}h1{font-size:16px;letter-spacing:2px;margin:0}h2{font-size:24px;margin:8px 0}small{color:#b1c2b7}section{position:relative;background:#ffffff0b;border:1px solid #ffffff0d;border-radius:14px;padding:14px;margin:10px 0}button,input,select,textarea{font:inherit;color:inherit;background:#ffffff12;border:1px solid #ffffff25;border-radius:10px;padding:12px}button{cursor:pointer;margin:3px}button.primary{background:#b7e6bf;color:#14251a;font-weight:700;width:100%;border:0;margin:6px 0;padding:16px}input{width:80px}.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.clock{font-size:76px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;margin:12px 0}progress{width:100%;accent-color:#b7e6bf}details.tech{margin:0;font-size:13px;color:#c5d4ca}.tech summary{position:absolute;right:9px;top:9px;list-style:none;color:#829188;border:1px solid #53665a;border-radius:50%;width:13px;height:13px;text-align:center;font:italic 10px Georgia;line-height:11px}.tech summary:after{content:'';position:absolute;inset:-10px}.tech summary::-webkit-details-marker,.menu summary::-webkit-details-marker{display:none}.tech[open]{border-top:1px solid #ffffff20;margin-top:10px;padding-top:5px}.menu{position:relative}.menu summary{list-style:none;cursor:pointer;font-size:24px;padding:8px}.menu-panel{position:absolute;right:0;top:38px;z-index:10;background:#25322b;border:1px solid #506052;border-radius:12px;min-width:150px;padding:5px}.menu-panel button{display:block;width:100%;text-align:left;background:none;border:0;margin:0}p{margin:7px 0}textarea{width:100%}body.work{background:#193b2b}body.rest{background:#19354e}body.ready{background:#874c20}body.prep{background:#51432b}body.warm{background:#303a3e}.material{font-size:14px;line-height:1.55}.center{text-align:center}.hint{font-size:12px;color:#b1c2b7}.actions{display:flex;justify-content:center;gap:8px}
-select.numeric{width:80px;padding:12px;color-scheme:dark}.session-menu{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:20}.session-menu .menu-panel{top:auto;bottom:40px}.session-menu summary{background:#26332b;border-radius:12px;min-width:44px;text-align:center}.over{color:#ff7777}progress.over{accent-color:#e34c4c}progress.over::-webkit-progress-value{background:#e34c4c}progress.over::-moz-progress-bar{background:#e34c4c}.session-dialog{position:fixed;inset:0;background:#0009;z-index:30;display:grid;place-items:center;padding:20px}.session-dialog>section{width:min(100%,360px);background:#25322b;border:1px solid #53665a;padding:20px}.session-dialog button{flex:1}.paused-label{color:#b7e6bf;text-align:center}.session-running{padding-bottom:60px}.login-input{display:block;width:100%;margin-top:5px}.login-page{min-height:75vh;min-height:75dvh;display:flex;flex-direction:column;justify-content:center;max-width:360px;margin:auto}.login-page h1{text-align:center;font-size:23px;margin:0 0 34px;letter-spacing:2px}.login-page form{display:grid;gap:14px}.login-page label{display:block;color:#b1c2b7;font-size:14px}.login-page input{width:100%;margin-top:7px}.login-page #cloudStatus{min-height:20px;text-align:center;font-size:13px;color:#b1c2b7} .coach-form label{display:block;margin:10px 0}.coach-form input:not([type=checkbox]),.coach-form select,.coach-form textarea{display:block;width:100%;margin-top:4px}.coach-form input[type=checkbox]{width:auto}.coach-form fieldset{margin:10px 0;border:1px solid #ffffff25;border-radius:10px}.coach-form [hidden]{display:none}</style></head><body><main><div id="app"></div></main><script src="./catalog.js?v=16"></script><script src="./coach.js?v=16"></script><script src="./coach-ui.js?v=16"></script><script src="./reminder.js?v=16"></script><script>
+select.numeric{width:80px;padding:12px;color-scheme:dark}.session-menu{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:20}.session-menu .menu-panel{top:auto;bottom:40px}.session-menu summary{background:#26332b;border-radius:12px;min-width:44px;text-align:center}.over{color:#ff7777}progress.over{accent-color:#e34c4c}progress.over::-webkit-progress-value{background:#e34c4c}progress.over::-moz-progress-bar{background:#e34c4c}.session-dialog{position:fixed;inset:0;background:#0009;z-index:30;display:grid;place-items:center;padding:20px}.session-dialog>section{width:min(100%,360px);background:#25322b;border:1px solid #53665a;padding:20px}.session-dialog button{flex:1}.paused-label{color:#b7e6bf;text-align:center}.session-running{padding-bottom:60px}.login-input{display:block;width:100%;margin-top:5px}.login-page{min-height:75vh;min-height:75dvh;display:flex;flex-direction:column;justify-content:center;max-width:360px;margin:auto}.login-page h1{text-align:center;font-size:23px;margin:0 0 34px;letter-spacing:2px}.login-page form{display:grid;gap:14px}.login-page label{display:block;color:#b1c2b7;font-size:14px}.login-page input{width:100%;margin-top:7px}.login-page #cloudStatus{min-height:20px;text-align:center;font-size:13px;color:#b1c2b7} .coach-form label{display:block;margin:10px 0}.coach-form input:not([type=checkbox]),.coach-form select,.coach-form textarea{display:block;width:100%;margin-top:4px}.coach-form input[type=checkbox]{width:auto}.coach-form fieldset{margin:10px 0;border:1px solid #ffffff25;border-radius:10px}.coach-form [hidden]{display:none}</style></head><body><main><div id="app"></div></main><script src="./catalog.js?v=16"></script><script src="./coach.js?v=16"></script><script src="./coach-ui.js?v=18"></script><script src="./reminder.js?v=16"></script><script>
 const E=TrainingCatalog;
 const unilateral=Coach.perSideKeys;
 const timed=Coach.timedKeys;
 const P=Coach.templates;
+const manualRoutines=[[0,'Piernas'],[2,'Pecho'],[1,'Espalda'],[3,'Hombros']];
+const manualRoutineNames=new Map(manualRoutines);
+function nextManualRoutine(previous){
+  const position=manualRoutines.findIndex(([index])=>index===previous);
+  return manualRoutines[(position+1)%manualRoutines.length][0];
+}
 let H=[],profile={},store=true;try{H=JSON.parse(localStorage.getItem('c30history')||'[]');profile=JSON.parse(localStorage.getItem('c30profile')||'{}')}catch(e){store=false}
-let idx=H.length?(H[H.length-1].idx+1)%6:0,plan,phase='home',active=false,b=0,r=0,x=0,started=0,limit=0,at=0,until=0,rest=50,warned=false,rec=[],ctx=null,ended=0,wake=null,pausedAt=null,extraAccepted=false,sessionSeconds=0,dialogOpen=false;
+let idx=nextManualRoutine(H.at(-1)?.idx),plan,phase='home',active=false,b=0,r=0,x=0,started=0,limit=0,at=0,until=0,rest=50,warned=false,rec=[],ctx=null,ended=0,wake=null,pausedAt=null,extraAccepted=false,sessionSeconds=0,dialogOpen=false;
 const A=document.getElementById('app'),fmt=n=>Math.floor(Math.max(0,n)/60)+':'+String(Math.max(0,n)%60).padStart(2,'0'),safe=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 function persist(){localPersist();if(account)syncCloud()}
 function audio(){try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();ctx.resume()}catch(e){}}
@@ -30,9 +47,10 @@ function home(){
   const blocks=plan.map((items,i)=>'<section><small>BLOQUE '+(i+1)+'</small>'+items.map(e=>
     '<p><b>'+safe(e.name)+'</b> · '+e.reps+(timed.has(e.k)?'″':unilateral.has(e.k)?' rep/lado':' reps')+(e.kg?' · '+e.kg+' kg':'')+'</p>').join('')+info(items)+'</section>').join('');
   const choice=goal ? selectedRoutine : idx;
-  const options=(goal ? '<option value=""'+(choice===null?' selected':'')+'>Recomendada</option>' : '')
-    +P.map(([name],i)=>'<option value="'+i+'"'+(i===choice?' selected':'')+'>'+safe(name)+'</option>').join('');
+  const options=(goal ? '<option value="" disabled hidden'+(choice===null?' selected':'')+'>Recomendada</option>' : '')
+    +manualRoutines.map(([index,name])=>'<option value="'+index+'"'+(index===choice?' selected':'')+'>'+name+'</option>').join('');
   A.innerHTML=head(true)+'<select aria-label="Entrenamiento" onchange="changeRoutine(this.value)">'+options+'</select>'
+    +(goal && choice!==null?'<button onclick="changeRoutine(\'\')">Volver a recomendada</button>':'')
     +(prescription.kind==='rest' ? '<p>Descanso</p>' : prescription.kind==='complete' ? '<p>Sesión de hoy completada</p>' : '<p>'+prescription.minutes+' min · '+plan.length+' bloques</p>')
     +(prescription.scheduled && prescription.reason ? '<p>'+safe(prescription.reason)+'</p>' : '')
     +(plan.length?'<section><details><summary>Material</summary>'+material()+'</details></section>'+blocks+'<button class="primary" onclick="begin()">Iniciar</button>'
@@ -55,7 +73,8 @@ function begin(){
   started=Date.now();
   limit=started+prescription.minutes*60000;
   at=started;until=at+(prescription.warmup ?? 240)*1000;phase='warm';warned=false;
-  sessionTitle=prescription.goal && !prescription.manual ? Coach.labels[prescription.focus] : P[prescription.idx][0];
+  sessionTitle=prescription.goal && !prescription.manual ? Coach.labels[prescription.focus]
+    : manualRoutineNames.get(prescription.idx) || P[prescription.idx][0];
   plannedSession={id:crypto.randomUUID(),date:started,idx:prescription.idx,pending:true,
     planned:{started,title:sessionTitle,goal:prescription.goal || null,why:prescription.reason,source:prescription.agent?'agent':prescription.manual?'manual':'local',
       date:prescription.scheduled,minutes:prescription.minutes,rounds:prescription.rounds,rest,
@@ -139,7 +158,7 @@ function commit(rating,feedback){
   if(prescription.agent) localWrite(accountKey('agentPlan'),null);
   localWrite(accountKey('planned'),null);
   persist();
-  idx=(prescription.idx+1)%P.length;
+  idx=nextManualRoutine(prescription.idx);
   selectedRoutine=null;
   home();
 }
@@ -149,17 +168,32 @@ function hist(page=0){
   const totalPages=Math.max(1,Math.ceil(H.length/pageSize));
   page=Math.min(Math.max(0,page),totalPages-1);
   const sessions=H.slice().sort((a,b)=>b.date-a.date).slice(page*pageSize,(page+1)*pageSize);
-  const cards=sessions.map(h=>'<section><b>'+safe(h.name)+'</b><p>'+new Date(h.date).toLocaleDateString('es-ES')
-    +' · '+fmt(h.seconds)+(h.extraSeconds?' · +'+fmt(h.extraSeconds):'')+' · '+safe(h.rating)+'</p>'
-    +'<details><summary>Series</summary>'+h.records.map(z=>'<p>'+safe(z.name)+' · '+safe(z.reps)
-      +(z.unit==='s'?'″':z.perSide?' rep/lado':' reps')+' · '+safe(z.kg)+' kg</p>').join('')+'</details>'
-    +(h.feedback?.notes?'<p>'+safe(h.feedback.notes)+'</p>':'')+'</section>').join('');
+  const sessionMeta=h=>new Date(h.date).toLocaleDateString('es-ES')
+    +' · '+fmt(h.seconds)+(h.extraSeconds?' · +'+fmt(h.extraSeconds):'')+(h.rating?' · '+safe(h.rating):'');
+  const cards=sessions.map((h,i)=>'<section class="history-card"><h3>'+safe(h.name||'Entrenamiento')+'</h3>'
+    +'<p class="history-meta">'+sessionMeta(h)+'</p>'
+    +'<p class="history-preview">'+safe(h.feedback?.notes||'')+'</p>'
+    +'<button class="history-details" data-session="'+i+'" aria-haspopup="dialog">Ver sesión</button></section>').join('');
   const pagination=totalPages>1 ? '<nav class="row" aria-label="Páginas del histórico">'
     +'<button onclick="hist('+(page-1)+')"'+(page===0?' disabled':'')+'>Anterior</button>'
     +'<small>Página '+(page+1)+' de '+totalPages+'</small>'
     +'<button onclick="hist('+(page+1)+')"'+(page===totalPages-1?' disabled':'')+'>Siguiente</button></nav>' : '';
   A.innerHTML=head()+'<div class="row"><h2 id="historyTitle" tabindex="-1">Histórico</h2>'
-    +'<button onclick="home()">Volver</button></div>'+pagination+(cards||'<p>Aún no hay entrenamientos guardados.</p>');
+    +'<button onclick="home()">Volver</button></div>'+pagination+(cards||'<p>Aún no hay entrenamientos guardados.</p>')
+    +(cards?'<dialog class="history-dialog" aria-labelledby="historySessionTitle"></dialog>':'');
+  const dialog=A.querySelector('.history-dialog');
+  for(const button of A.querySelectorAll('.history-details')){
+    button.addEventListener('click',()=>{
+      const session=sessions[Number(button.dataset.session)];
+      const series=session.records.filter(Boolean).map(record=>'<li>'+safe(record.name)+' · '+safe(record.reps)
+        +(record.unit==='s'?'″':record.perSide?' rep/lado':' reps')+' · '+safe(record.kg)+' kg</li>').join('');
+      dialog.innerHTML='<form method="dialog"><button autofocus>Cerrar</button></form>'
+        +'<h2 id="historySessionTitle">'+safe(session.name||'Entrenamiento')+'</h2><p>'+sessionMeta(session)+'</p>'
+        +(session.feedback?.notes?'<h3>Comentario</h3><p>'+safe(session.feedback.notes)+'</p>':'')
+        +'<h3>Series</h3>'+(series?'<ul>'+series+'</ul>':'<p>No hay series registradas.</p>');
+      dialog.showModal();
+    });
+  }
   document.getElementById('historyTitle').focus();
   window.scrollTo(0,0);
 }
@@ -171,7 +205,7 @@ function localRead(key,fallback){try{return JSON.parse(localStorage.getItem(key)
 function localWrite(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch(e){store=false;return false}}
 function accountKey(suffix){return 'c30:'+account.user.id+':'+suffix}
 function saveAccount(){localWrite('c30auth',account)}
-function loadAccountData(){selectedRoutine=null;plannedSession=localRead(accountKey('planned'),null);H=localRead(accountKey('history'),[]);profile=localRead(accountKey('profile'),{});dirtyProfile=localRead(accountKey('dirty'),{});idx=H.length?(H[H.length-1].idx+1)%6:0}
+function loadAccountData(){selectedRoutine=null;plannedSession=localRead(accountKey('planned'),null);H=localRead(accountKey('history'),[]);profile=localRead(accountKey('profile'),{});dirtyProfile=localRead(accountKey('dirty'),{});idx=nextManualRoutine(H.at(-1)?.idx)}
 function localPersist(){if(account){localWrite(accountKey('history'),H);localWrite(accountKey('profile'),profile);localWrite(accountKey('dirty'),dirtyProfile)}else{localWrite('c30history',H);localWrite('c30profile',profile)}}
 async function request(path,options={},token=null){let headers={apikey:SBKEY,'Content-Type':'application/json',...(options.headers||{})};if(token)headers.Authorization='Bearer '+token;const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);try{let r=await fetch(SB+path,{...options,headers,cache:'no-store',signal:controller.signal});let raw=await r.text(),data=null;try{data=raw?JSON.parse(raw):null}catch(e){}if(!r.ok){let err=new Error(data?.msg||data?.message||data?.error_description||'HTTP '+r.status);err.status=r.status;err.code=data?.error_code||data?.code;throw err}return data}finally{clearTimeout(timer)}}
 async function token(){if(!account)throw Error('Inicia sesión');if(account.expires_at>Date.now()/1000+60)return account.access_token;let data=await request('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:account.refresh_token})});if(data.user?.id!==account.user.id)throw Error('Cuenta no válida');account={...data,expires_at:data.expires_at||Math.floor(Date.now()/1000)+data.expires_in};saveAccount();return account.access_token}
@@ -184,12 +218,12 @@ let data=H.slice();for(let i=0;i<data.length;i+=100){let rows=data.slice(i,i+100
 let pending=Object.entries(dirtyProfile).filter(([k,v])=>Number.isInteger(v)&&v>=1&&v<=100);
 if(pending.length){await request('/rest/v1/c30_profile?on_conflict=user_id,exercise',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(pending.map(([exercise,reps])=>({user_id:uid,exercise,reps})))},jwt);for(let [k,v] of pending)if(dirtyProfile[k]===v)delete dirtyProfile[k]}
 let remote=[];for(let offset=0;;offset+=500){let rows=await request('/rest/v1/c30_sessions?select=payload&order=trained_at.asc,session_id.asc&limit=500&offset='+offset,{},jwt);if(!Array.isArray(rows))throw Error('Respuesta inesperada');remote.push(...rows.map(z=>z.payload));if(rows.length<500)break}
-let rp=await request('/rest/v1/c30_profile?select=exercise,reps',{},jwt);if(!Array.isArray(rp))throw Error('Respuesta inesperada');H=mergeHistory(H,remote);profile={...Object.fromEntries(rp.map(z=>[z.exercise,z.reps])),...dirtyProfile};localPersist();const coachReady=await syncCoachCloud(jwt,uid);setCloudStatus(coachReady?'Sincronizado':'Historial sincronizado · Agente pendiente');if(!active&&!cloudView&&phase==='home'&&document.querySelector('select[aria-label="Entrenamiento"]')){idx=H.length?(H[H.length-1].idx+1)%6:idx;home()}
+let rp=await request('/rest/v1/c30_profile?select=exercise,reps',{},jwt);if(!Array.isArray(rp))throw Error('Respuesta inesperada');H=mergeHistory(H,remote);profile={...Object.fromEntries(rp.map(z=>[z.exercise,z.reps])),...dirtyProfile};localPersist();const coachReady=await syncCoachCloud(jwt,uid);setCloudStatus(coachReady?'Sincronizado':'Historial sincronizado · Agente pendiente');if(!active&&!cloudView&&phase==='home'&&document.querySelector('select[aria-label="Entrenamiento"]')){idx=H.length?nextManualRoutine(H.at(-1)?.idx):idx;home()}
 }catch(e){setCloudStatus('Sin sincronizar · '+(navigator.onLine===false?'Sin conexión':e.status===401?'Vuelve a iniciar sesión':'Revisa la conexión o la configuración de Supabase'));console.warn('Cloud sync failed',e.message)}finally{cloudBusy=false;if(cloudAgain){cloudAgain=false;syncCloud()}}}
 function loginScreen(){cloudView=true;active=false;phase='login';document.body.className='';A.classList.remove('session-running');A.innerHTML='<div class="login-page"><h1>CALISTHENICS 30</h1><form id="cloudLogin"><label>Usuario<input class="login-input" type="text" name="username" pattern="[A-Za-z0-9._-]+" maxlength="64" required autocomplete="username" autocapitalize="none" spellcheck="false"></label><label>Contraseña<input class="login-input" type="password" name="password" required autocomplete="current-password"></label><button class="primary" type="submit">Entrar</button></form><p id="cloudStatus" role="status"></p></div>';document.getElementById('cloudLogin').onsubmit=signInCloud}
 function cloudScreen(){if(!account){loginScreen();return}cloudView=true;A.innerHTML=head()+'<h2>Cuenta</h2><section><p>'+safe((account.user.email||'Usuario').split('@')[0])+'</p><p id="cloudStatus">'+safe(cloudStatus||'Pendiente')+'</p><button onclick="syncCloud()">Sincronizar</button><button id="trainingReminder" disabled>Aviso de las 06:30</button><p id="reminderStatus" role="status"></p><button onclick="signOutCloud()">Salir</button></section><button onclick="home()">Volver</button>';showReminder(account.user.id)}
 async function signInCloud(ev){ev.preventDefault();if(cloudBusy)return;cloudBusy=true;let form=ev.currentTarget,email=form.elements.username.value.trim().toLowerCase()+'@gmail.com',password=form.elements.password.value;setCloudStatus('Conectando…');const submit=form.querySelector('button[type="submit"]');submit.disabled=true;try{let data=await request('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email,password})});if(!data?.user?.id||!data.access_token||!data.refresh_token)throw Error('Respuesta de acceso inválida');let guestH=localRead('c30history',[]),guestP=localRead('c30profile',{});account={...data,expires_at:data.expires_at||Math.floor(Date.now()/1000)+data.expires_in};loadAccountData();saveAccount();if((guestH.length||Object.keys(guestP).length)&&confirm('¿Quieres copiar el histórico y nivel de este dispositivo a tu cuenta?')){H=mergeHistory(H,guestH);for(let [k,v] of Object.entries(guestP))if(Number.isInteger(v)&&v>=1&&v<=100){profile[k]=v;dirtyProfile[k]=v}localPersist();localWrite('c30history',[]);localWrite('c30profile',{})}home()}catch(e){setCloudStatus(e.name==='AbortError'?'Supabase no responde. Comprueba que el proyecto está activo y vuelve a intentar.':e.code==='email_not_confirmed'?'Usuario sin confirmar en Supabase.':e.code==='invalid_credentials'?'Usuario o contraseña incorrectos.':e.status?'Error de acceso ('+e.status+'): '+e.message:e instanceof TypeError?'No se pudo conectar con Supabase. Comprueba Internet y el estado del proyecto.':'Error al iniciar sesión: '+e.message)}finally{submit.disabled=false;cloudBusy=false;if(account)syncCloud()}}
-async function signOutCloud(){if(cloudBusy){setCloudStatus('Sincronización en curso');return}if(!confirm('¿Cerrar sesión? Los datos guardados de tu cuenta permanecerán en este dispositivo.'))return;cloudBusy=true;try{if(navigator.onLine!==false){let jwt=await token();await request('/auth/v1/logout?scope=local',{method:'POST'},jwt)}}catch(e){}finally{account=null;plannedSession=null;localWrite('c30auth',null);H=localRead('c30history',[]);profile=localRead('c30profile',{});dirtyProfile={};idx=H.length?(H[H.length-1].idx+1)%6:0;cloudBusy=false;cloudStatus='';home()}}
+async function signOutCloud(){if(cloudBusy){setCloudStatus('Sincronización en curso');return}if(!confirm('¿Cerrar sesión? Los datos guardados de tu cuenta permanecerán en este dispositivo.'))return;cloudBusy=true;try{if(navigator.onLine!==false){let jwt=await token();await request('/auth/v1/logout?scope=local',{method:'POST'},jwt)}}catch(e){}finally{account=null;plannedSession=null;localWrite('c30auth',null);H=localRead('c30history',[]);profile=localRead('c30profile',{});dirtyProfile={};idx=nextManualRoutine(H.at(-1)?.idx);cloudBusy=false;cloudStatus='';home()}}
 function initCloud(){let saved=localRead('c30auth',null);if(saved?.user?.id&&saved.refresh_token&&saved.access_token){account=saved;loadAccountData();syncCloud()}}
 window.addEventListener('online',()=>syncCloud());document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!active)syncCloud()});
 
