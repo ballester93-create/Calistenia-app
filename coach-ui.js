@@ -139,7 +139,7 @@ function nextPrescription() {
 
 function changeRoutine(value) {
   const choice = value === '' ? null : Number(value);
-  if (choice !== null && (!Number.isInteger(choice) || choice < 0 || choice >= P.length)) return;
+  if (choice !== null && !manualRoutineNames.has(choice)) return;
   if (activeGoal()) selectedRoutine = choice;
   else if (choice !== null) idx = choice;
   home();
