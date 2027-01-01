@@ -58,3 +58,9 @@ Pruebas locales: `node --test scripts/coach.test.cjs`.
 2. En Authentication → Users, crea un usuario con correo y contraseña y confirma su correo.
 3. En la app abre Menú → Cuenta → Entrar. Si existe un histórico local, confirma su copia a la cuenta. La sincronización se reintenta al guardar, recuperar la conexión o volver a la app. Cada cuenta tiene una copia local separada. No se publica ninguna contraseña ni clave secreta en el repositorio.
 4. Comprueba el estado Sincronizado y las filas en Table Editor. Las tablas `c30_sessions` y `c30_profile` guardan las sesiones completas y el nivel por ejercicio, respectivamente.
+
+## Aviso de entrenamiento
+
+En **Menú → Cuenta**, pulsa **Activar aviso de las 06:30** y permite las notificaciones. El aviso usa la hora de Canarias y se activa por dispositivo. En iPhone, instala la app desde Safari en la pantalla de inicio y ábrela desde allí. Los días de descanso y las sesiones ya completadas quedan fuera del aviso.
+
+Para desplegarlo, aplica `supabase-reminders.sql` después de `supabase-coach.sql` y despliega `supabase/functions/c30-training-reminder/index.ts` como función de Supabase con el nombre `c30-training-reminder`. Desactiva la verificación JWT del gateway para esta función. La consulta de la clave pública es anónima y el envío solo acepta la credencial privada del cron, guardada en Vault. Publica también los cambios del sitio en GitHub Pages.
