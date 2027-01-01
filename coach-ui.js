@@ -20,12 +20,41 @@ function saveCoachGoal(goal,tests) {
   return localWrite(accountKey('coachPrefs'),{goal,tests,revision:crypto.randomUUID(),dirty:true});
 }
 
+function isTrainingDay(goal, day) {
+  return goal.days.includes(new Date(day+'T00:00:00Z').getUTCDay());
+}
+
+function lastTrainingDay(before) {
+  for (let i=H.length-1;i>=0;i--) {
+    const session = H[i];
+    if (!session.records.some(record=>record?.reps>0)) continue;
+    const day = Coach.trainingDate(session.planned?.started ?? session.date);
+    if (day < before) return day;
+  }
+  return '';
+}
+
 function scheduledPlan(day = Coach.trainingDate()) {
   const prefs = localRead(accountKey('coachPrefs'),null);
   if (!prefs?.revision || prefs.dirty) return null;
-  const row = localRead(accountKey('dailyPlans'),[]).find(p => p.session_date === day && p.goal_revision === prefs.revision);
-  const plan = Coach.agentPlan(row?.proposal,activeGoal(),E);
-  return plan ? {...plan,scheduled:day} : null;
+  const goal = activeGoal();
+  if (!goal) return null;
+  if (!isTrainingDay(goal,day)) {
+    return {kind:'rest',goal,blocks:[],minutes:0,reason:'Día de descanso según tus días de entrenamiento.'};
+  }
+  const rows = localRead(accountKey('dailyPlans'),[]).filter(p=>p.goal_revision===prefs.revision);
+  const current = Coach.agentPlan(rows.find(p=>p.session_date===day)?.proposal,goal,E);
+  if (current?.kind==='rest') return {...current,scheduled:day};
+
+  const last = lastTrainingDay(day);
+  const pending = rows.filter(p=>p.session_date>last && p.session_date<day
+    && p.proposal?.kind==='work' && isTrainingDay(goal,p.session_date))
+    .sort((a,b)=>a.session_date.localeCompare(b.session_date));
+  for (const row of pending) {
+    const plan = Coach.agentPlan(row.proposal,goal,E);
+    if (plan) return {...plan,scheduled:day};
+  }
+  return current ? {...current,scheduled:day} : null;
 }
 
 async function syncCoachCloud(jwt,uid) {
@@ -62,9 +91,17 @@ async function syncCoachCloud(jwt,uid) {
       localWrite(key,{...remote,dirty:false});
       const day = Coach.trainingDate();
       const tomorrow = Coach.trainingDate(Date.now(),1);
-      const plans = await request('/rest/v1/c30_daily_plans?select=session_date,goal_revision,proposal'
+      const last = lastTrainingDay(day);
+      const path = '/rest/v1/c30_daily_plans?select=session_date,goal_revision,proposal'
         +'&user_id=eq.'+encodeURIComponent(uid)+'&goal_revision=eq.'+encodeURIComponent(remote.revision)
-        +'&session_date=in.('+day+','+tomorrow+')',{},jwt);
+        +'&session_date=lte.'+tomorrow+(last?'&session_date=gt.'+last:'')+'&order=session_date.asc';
+      const plans = [];
+      for (let offset=0;;offset+=100) {
+        const page = await request(path+'&limit=100&offset='+offset,{},jwt);
+        plans.push(...page);
+        if (page.length<100) break;
+        if (account?.user.id!==uid || localRead(key,null)?.revision!==remote.revision) return false;
+      }
       if (account?.user.id === uid && localRead(key,null)?.revision === remote.revision) localWrite(planKey,plans);
     }
     return true;
@@ -76,6 +113,9 @@ async function syncCoachCloud(jwt,uid) {
 
 function nextPrescription() {
   const goal = activeGoal();
+  if (goal && selectedRoutine === null && !isTrainingDay(goal,Coach.trainingDate())) {
+    return {kind:'rest',goal,blocks:[],minutes:0};
+  }
   const imported = localRead(accountKey('agentPlan'),null);
   if (goal && selectedRoutine === null && imported?.goal === JSON.stringify(goal)) {
     const plan = Coach.agentPlan(imported.plan,goal,E);
@@ -89,8 +129,6 @@ function nextPrescription() {
       }
       return saved;
     }
-    const weekday = new Date(Coach.trainingDate()+'T00:00:00Z').getUTCDay();
-    if (!goal.days.includes(weekday)) return {kind:'rest',goal,blocks:[],minutes:0};
   }
   if (goal) return Coach.build(goal,E,H,profile,P,selectedRoutine);
   const defaults = personalGoal({goal:''});

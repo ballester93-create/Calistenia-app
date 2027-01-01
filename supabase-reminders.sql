@@ -65,8 +65,8 @@ begin
       where local_now::time >= time '06:30' and local_now::time < time '06:35'
         and d.last_sent_on is distinct from local_now::date
         and (d.last_attempt_at is null or d.last_attempt_at < now() - interval '50 seconds')
+        and p.proposal->>'kind' is distinct from 'rest'
         and case
-          when p.proposal is not null then p.proposal->>'kind' is distinct from 'rest'
           when jsonb_typeof(s.goal->'days') = 'array' then
             exists (select 1 from jsonb_array_elements_text(s.goal->'days') as day(value)
                     where day.value = extract(dow from local_now)::int::text)

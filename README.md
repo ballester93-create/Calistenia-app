@@ -14,6 +14,8 @@ El histórico y nivel se guardan en localStorage, no en GitHub. Si se inicia ses
 3. Las sesiones del agente admiten bloques independientes, con rondas y descansos propios, cardio continuo y días de descanso. Durante un ejercicio puedes seleccionar una variante compatible si existe. El registro guarda el ejercicio propuesto y el que hiciste realmente.
 4. Al terminar solo se pide el esfuerzo y un comentario opcional. La app conserva el plan, las series y el tiempo automáticamente. El agente nocturno dispone del comentario cuando el historial se ha sincronizado.
 
+Si no entrenas un día, la app conserva la sesión programada para el siguiente día de entrenamiento siempre que siga siendo compatible con tu objetivo y material. Un descanso programado tiene prioridad para ese día.
+
 ## Formato de los planes
 
 Formato de propuesta (`reps` indica segundos en los ejercicios cronometrados):
