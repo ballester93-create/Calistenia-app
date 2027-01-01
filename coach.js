@@ -1,4 +1,3 @@
-// The JSON notation written below is also valid YAML 1.2.
 const Coach = (() => {
   const labels = {general:'Sesión',strength:'Fuerza', reps:'Repeticiones', aerobic:'Cardio sostenido', intervals:'Intervalos', mobility:'Movilidad'};
   const groups = {
@@ -9,10 +8,6 @@ const Coach = (() => {
     mobility:['mob','thor','dead','hollow']
   };
   const equipment = value => String(value || '').split(' + ').filter(Boolean).map(s => s === 'Mancuernas' ? 'Mancuerna' : s);
-  const date = time => {
-    const d = new Date(time);
-    return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
-  };
   const timedKeys = new Set(['march','marchfast','marchlow','side','hollow','lsit','plank','mob','thor']);
   const perSideKeys = new Set(['bul','step','rdl','row','arch','curl','hammer','press','dead']);
   const families = {
@@ -134,31 +129,6 @@ const Coach = (() => {
     }
     return {idx,focus,goal,manual,blocks,reason:reason.join(' '),minutes:goal.minutes,rounds,rest};
   }
-  function files(goal, level, history, pending, plan, tests, fixedEquipment = []) {
-    const byDay = new Map();
-    for (const result of [...history,...(pending ? [pending] : [])]) {
-      const day = date(result.planned?.started || result.date);
-      if (!byDay.has(day)) byDay.set(day,[]);
-      byDay.get(day).push({
-        id:result.id || result.date + '-' + result.idx, plan:result.planned || null,
-        status:result.pending ? 'planned' : result.cancelled ? 'cancelled' : 'recorded',
-        feedback:result.pending || result.cancelled ? null : {
-          date:result.date, template:result.idx, title:result.name, rating:result.rating,
-          seconds:result.seconds, extra_seconds:result.extraSeconds || 0,
-          exercises:result.records, ...result.feedback
-        }
-      });
-    }
-    return {
-      'goals.yaml':{main:goal && {goal:goal.goal,type:goal.type,mode:goal.mode,exercise:goal.exercise,baseline:goal.baseline,target:goal.mode === 'maintain' ? goal.baseline : goal.target,deadline:goal.deadline},secondary:goal?.secondary ? [goal.secondary] : [],availability:{minutes_per_session:goal?.minutes || 30,days:goal?.days || []}},
-      'athlete.yaml':{level,notes:goal?.levelNotes || '',avoid:goal?.avoid || []},
-      'material.yaml':{equipment:goal?.inventory || goal?.equipment || fixedEquipment},
-      'tests.json':{results:tests},
-      'plan.yaml':{goal:goal?.goal || '',focus:plan?.focus || '',date:plan?.scheduled || null,why:plan?.reason || '',
-        next_session:plan?.blocks?.map((exercises,i)=>({...rules(plan,i),exercises})) || []},
-      ...Object.fromEntries([...byDay].map(([day,entries]) => ['sessions/'+day+'.yaml',{date:day,sessions:entries}]))
-    };
-  }
   function agentPlan(data, goal, catalog) {
     if (!goal || !data || typeof data.why !== 'string' || !data.why.trim()) return null;
     const focus = goal.type;
@@ -210,6 +180,6 @@ const Coach = (() => {
     }
     return plan;
   }
-  return {labels,groups,equipment,settings,canUse,allowedLoads,build,files,date,trainingDate,agentPlan,validateProposal,timedKeys,perSideKeys,families,rules,seriesCount};
+  return {labels,groups,equipment,settings,canUse,allowedLoads,build,trainingDate,agentPlan,validateProposal,timedKeys,perSideKeys,families,rules,seriesCount};
 })();
 if (typeof module !== 'undefined') module.exports = Coach;

@@ -5,7 +5,7 @@ Aplicación web de entrenamiento en casa. Sesiones de hasta 30 minutos, con cale
 En Settings → Pages, seleccionar Deploy from a branch, main y /(root), y guardar. Abrir la dirección indicada por GitHub Pages en Safari y añadirla a la pantalla de inicio.
 
 ## Datos
-El histórico y nivel se guardan en localStorage, no en GitHub. Si se inicia sesión, también se sincronizan con Supabase usando permisos RLS por usuario. La sección Histórico → Copia permite trasladarlos mediante JSON. El funcionamiento sin conexión requiere una primera visita con Internet. Los sonidos, bloqueo de pantalla y almacenamiento dependen del navegador. Los recordatorios diarios externos no están implementados.
+El histórico y nivel se guardan en localStorage, no en GitHub. Si se inicia sesión, también se sincronizan con Supabase usando permisos RLS por usuario. En **Histórico** se muestran cinco entrenamientos por página, del más reciente al más antiguo. El funcionamiento sin conexión requiere una primera visita con Internet. Los sonidos, bloqueo de pantalla y almacenamiento dependen del navegador. Los recordatorios diarios externos no están implementados.
 
 ## Planificación por objetivo
 
@@ -14,15 +14,7 @@ El histórico y nivel se guardan en localStorage, no en GitHub. Si se inicia ses
 3. Las sesiones del agente admiten bloques independientes, con rondas y descansos propios, cardio continuo y días de descanso. Durante un ejercicio puedes seleccionar una variante compatible si existe. El registro guarda el ejercicio propuesto y el que hiciste realmente.
 4. Al terminar solo se pide el esfuerzo y un comentario opcional. La app conserva el plan, las series y el tiempo automáticamente. El agente nocturno dispone del comentario cuando el historial se ha sincronizado.
 
-## Archivos del entrenador
-
-**Menú → Archivos** ofrece copias locales. Las sesiones se sincronizan con Supabase. Tras aplicar la migración del entrenador, también se sincronizan el objetivo y las referencias, y la app lee de Supabase los planes fechados que escribe el agente. Los YAML no intervienen en el proceso nocturno.
-
-- `goals.yaml`, `athlete.yaml` y `material.yaml` guardan el objetivo, el nivel, las exclusiones y el material disponible.
-- `tests.json` conserva las marcas de referencia anotadas al actualizar el objetivo.
-- `plan.yaml` contiene la propuesta vigente. Cada `sessions/AAAA-MM-DD.yaml` reúne las sesiones de ese día. Una sesión iniciada se escribe primero con su plan y luego se actualiza con el resultado. Los entrenamientos anteriores mantienen los datos que la app ya tenía.
-
-Los archivos YAML usan notación JSON válida en YAML 1.2. Un agente externo puede leerlos y devolver una propuesta desde **Archivos → Propuesta de un agente**. La app valida duración, catálogo, exclusiones y material antes de aceptarla. La propuesta se usa para la próxima sesión y se consume al guardarla. El intercambio es manual.
+## Formato de los planes
 
 Formato de propuesta (`reps` indica segundos en los ejercicios cronometrados):
 

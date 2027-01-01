@@ -1,4 +1,4 @@
-let prescription, plannedSession, sessionTitle, folder, selectedRoutine = null, archiveQueue = Promise.resolve();
+let prescription, plannedSession, sessionTitle, selectedRoutine = null;
 
 function trainingConfig() {
   return account ? localRead(accountKey('trainingConfig'),{minutes:30,inventory:[]}) : {minutes:30,inventory:[]};
@@ -132,7 +132,6 @@ function goalScreen() {
     selectedRoutine = null;
     home();
     syncCloud();
-    queueArchive();
   };
 }
 
@@ -172,120 +171,7 @@ function saveFeedback(event) {
 }
 
 function discardTraining() {
-  if (plannedSession) {
-    plannedSession = {...plannedSession,pending:false,cancelled:true};
-    queueArchive();
-  }
   plannedSession = null;
   localWrite(accountKey('planned'),null);
   home();
-}
-
-function archivePayload() {
-  return Coach.files(activeGoal(),profile,H,plannedSession,nextPrescription(),savedTests(),trainingConfig().inventory);
-}
-
-async function writeArchive(directory, entries) {
-  for (const [path, value] of Object.entries(entries)) {
-    const parts = path.split('/');
-    const dest = parts.length === 2 ? await directory.getDirectoryHandle(parts[0],{create:true}) : directory;
-    const file = await dest.getFileHandle(parts.at(-1),{create:true});
-    let data = value;
-    if (parts.length === 2) {
-      const before = await (await file.getFile()).text();
-      const previous = before ? JSON.parse(before) : {};
-      if (before && !Array.isArray(previous.sessions)) throw Error('Formato de sesión incompatible');
-      const merged = new Map((previous.sessions || []).map(s => [s.id,s]));
-      for (const session of value.sessions) {
-        const old = merged.get(session.id);
-        if (old?.status !== 'recorded' || session.status === 'recorded') merged.set(session.id,session);
-      }
-      data = {...value,sessions:[...merged.values()]};
-    }
-    const stream = await file.createWritable();
-    try {
-      await stream.write(JSON.stringify(data,null,2) + '\n');
-      await stream.close();
-    } catch (error) {
-      await stream.abort().catch(() => {});
-      throw error;
-    }
-  }
-}
-
-function queueArchive() {
-  if (!account || !folder || folder.owner !== account.user.id) return;
-  const directory = folder.directory;
-  const snapshot = archivePayload();
-  archiveQueue = archiveQueue.catch(() => {}).then(() => writeArchive(directory,snapshot));
-  archiveQueue.catch(() => {
-    const status = document.getElementById('archiveStatus');
-    if (status) status.textContent = 'No se pudieron actualizar los archivos. Vuelve a seleccionar la carpeta.';
-  });
-  return archiveQueue;
-}
-
-async function linkFolder() {
-  if (!window.showDirectoryPicker) return;
-  const owner = account.user.id;
-  try {
-    const base = await window.showDirectoryPicker({mode:'readwrite'});
-    if (account?.user.id !== owner) return;
-    const directory = await base.getDirectoryHandle('calistenia-' + owner,{create:true});
-    if (account?.user.id !== owner) return;
-    folder = {owner,directory};
-    await queueArchive();
-    const status = document.getElementById('archiveStatus');
-    if (status) status.textContent = 'Carpeta vinculada y archivos actualizados.';
-  } catch (error) {
-    if (error.name !== 'AbortError') alert('No se pudieron guardar los archivos en esa carpeta.');
-  }
-}
-
-function filesScreen() {
-  phase = 'files';
-  const files = archivePayload();
-  const canLink = typeof window.showDirectoryPicker === 'function';
-  A.innerHTML = head() + '<h2>Archivos del entrenador</h2>'
-    + '<p>Las sesiones, el objetivo y las propuestas sincronizadas se guardan en Supabase. Los YAML son copias locales.</p>'
-    + (canLink ? '<button onclick="linkFolder()">Vincular carpeta local</button>' : '') + '<p id="archiveStatus" role="status">'
-    + (folder?.owner === account.user.id ? 'Carpeta vinculada durante esta visita.' : '') + '</p>'
-    + '<label>Descargar archivo <select id="coachFile">' + Object.keys(files).sort().map(path =>
-      '<option>' + safe(path) + '</option>').join('') + '</select></label>'
-    + '<button onclick="downloadCoachFile()">Descargar</button>'
-    + '<section><h3>Propuesta de un agente</h3><label>Importar propuesta <input class="login-input" id="agentPlanFile" type="file" accept=".json,.yaml,.yml"></label>'
-    + '<p id="agentPlanStatus" role="status"></p></section><button onclick="home()">Volver</button>';
-  document.getElementById('agentPlanFile').onchange = importAgentPlan;
-}
-
-async function importAgentPlan(event) {
-  const file = event.currentTarget.files[0];
-  if (!file) return;
-  const owner = account.user.id;
-  const status = document.getElementById('agentPlanStatus');
-  try {
-    if (file.size > 20000) throw Error('Archivo demasiado grande');
-    const data = JSON.parse(await file.text());
-    if (account?.user.id !== owner) return;
-    const goal = activeGoal();
-    if (!Coach.agentPlan(data,goal,E)) {
-      status.textContent = 'La propuesta no encaja con tu objetivo, tiempo, material o ejercicios permitidos.';
-      return;
-    }
-    if (!localWrite(accountKey('agentPlan'),{goal:JSON.stringify(goal),plan:data})) throw Error('Guardado no disponible');
-    status.textContent = 'Propuesta guardada. Puedes verla en Tu próxima sesión.';
-    queueArchive();
-  } catch {
-    status.textContent = 'No se pudo importar. Usa un archivo con el formato de propuesta indicado en el README.';
-  }
-}
-
-function downloadCoachFile() {
-  const path = document.getElementById('coachFile').value;
-  const value = archivePayload()[path];
-  if (!value) return;
-  const url = URL.createObjectURL(new Blob([JSON.stringify(value,null,2) + '\n'],{type:'text/plain;charset=utf-8'}));
-  const anchor = Object.assign(document.createElement('a'),{href:url,download:path.split('/').at(-1)});
-  anchor.click();
-  setTimeout(() => URL.revokeObjectURL(url),1000);
 }
