@@ -50,3 +50,60 @@ test('valida la carga disponible, la progresión y el perfil privado',()=>{
   assert.equal(validProposal(workout(8),profile,[]),null);
   assert.equal(validProposal(workout(10),profile,[{records:[{k:'row',kg:6}]}]),null);
 });
+
+const {templates} = Coach;
+
+test('rota los complementarios según las series registradas y conserva el ejercicio objetivo',()=>{
+  const athlete = {...goal,avoid:['pull30']};
+  const first = Coach.build(athlete,catalog,[],{},templates);
+  const firstKeys = first.blocks.flat().map(e=>e.k);
+  // El historial antiguo solo identificaba los ejercicios por nombre.
+  const history = [{records:first.blocks.flat().map(({name,reps,kg})=>({name,reps,kg}))}];
+  const next = Coach.build(athlete,catalog,history,{},templates);
+  const nextKeys = next.blocks.flat().map(e=>e.k);
+  assert.equal(firstKeys[0],'pull');
+  assert.equal(nextKeys[0],'pull');
+  assert.ok(nextKeys.some(key=>!firstKeys.includes(key)));
+  assert.ok(nextKeys.every(key=>Coach.canUse(key,catalog,athlete)));
+  assert.deepEqual(Coach.build(athlete,catalog,history,{},templates),next);
+});
+
+test('rota las seis rutinas manuales con ejercicios compatibles y conserva sus grupos',()=>{
+  const athlete = Coach.settings({goal:'Mejorar fuerza',avoid:['pull30']},catalog,{
+    minutes:30,
+    inventory:['Mancuerna','Kettlebell','Cinturón','Chaleco','Agarraderas','Barra',
+      'Anclaje de elásticos','Elástico de 20 kg','Elástico de 30 kg'].map(id=>({id,weights:[6,8,10]})),
+    blocked_variants:['pull20']
+  });
+  for (const [index,[name,,routine]] of templates.entries()) {
+    const first = Coach.build(athlete,catalog,[],{},templates,index);
+    const firstKeys = first.blocks.flat().map(e=>e.k);
+    const history = [{records:first.blocks.flat().map(({name,reps,kg})=>({name,reps,kg}))}];
+    const next = Coach.build(athlete,catalog,history,{},templates,index);
+    const nextKeys = next.blocks.flat().map(e=>e.k);
+    assert.ok(nextKeys.some(key=>!firstKeys.includes(key)),name);
+    assert.ok(routine.groups.every(group=>nextKeys.some(key=>group.includes(key))),name);
+    assert.ok(nextKeys.every(key=>Coach.canUse(key,catalog,athlete)),name);
+    assert.deepEqual(Coach.build(athlete,catalog,history,{},templates,index),next);
+  }
+});
+
+test('mantiene una rutina de piernas utilizable sin material',()=>{
+  const athlete = Coach.settings({goal:'Entrenar piernas',minutes:15},catalog);
+  const plan = Coach.build(athlete,catalog,[],{},templates,0);
+  const keys = plan.blocks.flat().map(e=>e.k);
+  assert.ok(keys.includes('squatbody'));
+  assert.ok(keys.includes('bridge'));
+  assert.ok(keys.every(key=>!catalog[key][4]));
+});
+
+test('alterna el cardio dentro del tiempo disponible y con el material configurado',()=>{
+  const athlete = Coach.settings({goal:'Mejorar el fondo',type:'aerobic',exercise:'march',minutes:15},catalog);
+  const first = Coach.build(athlete,catalog,[],{},templates);
+  const next = Coach.build(athlete,catalog,[{records:first.blocks.flat()}],{},templates);
+  assert.deepEqual(first.blocks.flat().map(e=>e.k),['march','side']);
+  assert.deepEqual(next.blocks.flat().map(e=>e.k),['march','marchlow']);
+  const seconds = 300 + next.rounds * next.blocks.flat().reduce((sum,e)=>sum+e.reps,0)
+    + next.rest * (next.rounds * next.blocks.length-1);
+  assert.ok(seconds <= athlete.minutes * 60);
+});

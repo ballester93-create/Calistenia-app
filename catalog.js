@@ -41,6 +41,12 @@ pull30:['Dominada con elástico de 30 kg',5,0,'Usa una barra y un anclaje establ
 pull20:['Dominada con elástico de 20 kg',4,0,'Usa una barra y un anclaje estables. Controla el descenso sin soltar el elástico bajo tensión.','Barra + Elástico de 20 kg'],
 pushupincline:['Flexión inclinada',8,0,'Apoya las manos en una banqueta estable y mantén el cuerpo alineado.','Banqueta'],
 squatbody:['Sentadilla sin lastre',10,0,'Flexiona cadera y rodillas y sube con control.',''],
+lunge:['Zancada atrás',8,0,'Por pierna. Da un paso atrás, baja con control y vuelve a la posición inicial.',''],
+bridge:['Puente de glúteos',12,0,'Apoya los pies en el suelo. Eleva la cadera sin arquear la espalda.',''],
+calf:['Elevación de talones',15,0,'De pie, sube sobre las puntas de los pies y baja despacio. Usa un apoyo estable si lo necesitas.',''],
+pronepull:['Tracción en el suelo',10,0,'Boca abajo, mantén la mirada al suelo. Extiende los brazos al frente y acerca los codos al tronco con control.',''],
+wallslide:['Deslizamiento de brazos en pared',10,0,'Apoya la espalda en la pared. Desliza los brazos hacia arriba hasta un rango cómodo.',''],
+bird:['Bird dog',8,0,'Por lado. A cuatro apoyos, extiende brazo y pierna opuestos sin girar la pelvis.',''],
 bandrow20:['Remo con elástico de 20 kg',10,0,'Usa el anclaje que tienes montado en la barra y tira sin sacudidas.','Anclaje de elásticos + Elástico de 20 kg'],
 bandrow30:['Remo con elástico de 30 kg',8,0,'Usa el anclaje que tienes montado en la barra y vuelve con control.','Anclaje de elásticos + Elástico de 30 kg'],
 marchlow:['Marcha suave',90,0,'Camina en el sitio a ritmo cómodo y constante.','']

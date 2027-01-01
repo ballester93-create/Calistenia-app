@@ -4,12 +4,32 @@ const Coach = (() => {
     general:['pushup','squatbody','dead','march','mob','thor'],
     strength:['wp','pull','dip','push','sq','pike','row','press','pushup'],
     reps:['pull','chin','dip','pushup','diamond','pike','sq','pull20','pull30','pushupincline','squatbody'],
-    aerobic:['march','side','step','marchlow'], intervals:['marchfast','bur','swing','step'],
+    aerobic:['march','side','step','marchlow'], intervals:['marchfast','bur','swing','step','side'],
     mobility:['mob','thor','dead','hollow']
   };
+  const templates = [
+    ['Piernas',[['sq','step'],['bul','ball'],['rdl','hollow']],{
+      focus:'strength', groups:[['sq','squatbody','lunge','bul','step'],['rdl','bridge','ball'],['calf','hollow','dead']]
+    }],
+    ['Espalda + tríceps',[['wp','dip'],['row','tri'],['pull','diamond']],{
+      focus:'strength', groups:[['wp','pull','chin','pull20','pull30'],['row','bandrow20','bandrow30','pronepull'],['tri','dip','diamond']]
+    }],
+    ['Pecho + bíceps',[['push','curl'],['decl','hammer'],['arch','chin']],{
+      focus:'strength', groups:[['push','pushup','pushhandles','decl','pushupincline','arch','diamond','dip'],['curl','hammer','chin']]
+    }],
+    ['Hombros',[['pike','press'],['lat','rear'],['pikeup','plank']],{
+      focus:'strength', groups:[['pike','press','pikeup'],['lat','rear','wallslide']]
+    }],
+    ['Funcional',[['swing','bur'],['step','thrust'],['jump','leg']],{
+      focus:'intervals', groups:[['swing','thrust','squatbody','step','lunge'],['bur','marchfast','side','jump'],['leg','dead','hollow','bird']]
+    }],
+    ['Movilidad + core',[['mob','thor'],['dead','hollow'],['lsit','plank']],{
+      focus:'mobility', groups:[['mob','thor','wallslide'],['dead','hollow','bird','lsit','plank']]
+    }]
+  ];
   const equipment = value => String(value || '').split(' + ').filter(Boolean).map(s => s === 'Mancuernas' ? 'Mancuerna' : s);
   const timedKeys = new Set(['march','marchfast','marchlow','side','hollow','lsit','plank','mob','thor']);
-  const perSideKeys = new Set(['bul','step','rdl','row','arch','curl','hammer','press','dead']);
+  const perSideKeys = new Set(['bul','step','rdl','row','arch','curl','hammer','press','dead','lunge','bird']);
   const families = {
     pull:'dominada', chin:'dominada', pull20:'dominada', pull30:'dominada', wp:'dominada',
     pushup:'flexión', pushhandles:'flexión', pushupincline:'flexión', push:'flexión', decl:'flexión', diamond:'flexión', arch:'flexión',
@@ -63,19 +83,34 @@ const Coach = (() => {
   }
   function build(goal, catalog, history, level, templates, routineIndex = null) {
     const manual = routineIndex !== null;
+    const routine = manual ? templates[routineIndex] : null;
     const completed = history.filter(h => h.planned?.goal?.type === goal.type && h.planned?.source !== 'manual' && h.feedback?.completion === 'complete').length;
     const secondary = !manual && goal.secondary && completed % 4 === 3 ? goal.secondary : '';
-    const focus = secondary || goal.type;
-    const primary = secondary ? groups[secondary][0] : goal.exercise;
+    const focus = routine?.[2]?.focus || secondary || goal.type;
+    const primary = manual ? null : secondary ? groups[secondary][0] : goal.exercise;
     const idx = manual ? routineIndex : focus === 'mobility' ? 5 : ['aerobic','intervals'].includes(focus) ? 4 : 1;
     const available = key => canUse(key,catalog,goal);
-    const extras = idx === 1 ? templates[[1,0,2][completed % 3]][1].flat() : [];
-    const keys = [...new Set(manual ? templates[routineIndex][1].flat()
-      : [primary,...groups[focus],...extras,'pushup','pike','dead','mob','thor','hollow'])].filter(available);
+    const extras = !manual && idx === 1 ? templates[[1,0,2][completed % 3]][1].flat() : [];
+    const focused = ['aerobic','intervals','mobility'].includes(focus);
+    const lastPracticed = new Map();
+    history.forEach((session,index) => {
+      for (const record of session.records || []) {
+        if (record?.reps > 0) lastPracticed.set(record.k || record.name,index);
+      }
+    });
+    const priority = key => key === primary ? -2
+      : Math.max(lastPracticed.get(key) ?? -1,lastPracticed.get(catalog[key][0]) ?? -1);
+    const compatible = keys => [...new Set(keys)].filter(available).sort((a,b)=>priority(a)-priority(b));
+    const manualGroups = manual ? (routine[2]?.groups || [routine[1].flat()]).map(compatible).filter(group=>group.length) : [];
+    const keys = manual
+      ? Array.from({length:Math.max(0,...manualGroups.map(group=>group.length))},(_,i)=>manualGroups.map(group=>group[i]).filter(Boolean)).flat()
+      : compatible([primary,...groups[focus],...(focused ? [] : [...extras,'pushup','pike','dead','mob','thor','hollow'])]);
     const latest = history.at(-1);
     const short = latest?.feedback?.completion === 'time';
-    const limit = short || goal.minutes === 15 ? 4 : 6;
-    const reason = [manual ? templates[routineIndex][0] : labels[focus] + (goal.mode === 'unspecified' ? '.' : goal.mode === 'maintain' ? ' · Mantener.' : ' · Mejorar.')];
+    const standardLimit = short || goal.minutes === 15 ? 4 : 6;
+    const limit = manual ? Math.min(standardLimit,Math.max(manualGroups.length,keys.length-1))
+      : focused ? Math.min(standardLimit,Math.max(2,keys.length-1)) : standardLimit;
+    const reason = [manual ? routine[0] : labels[focus] + (goal.mode === 'unspecified' ? '.' : goal.mode === 'maintain' ? ' · Mantener.' : ' · Mejorar.')];
     if (short) reason.push('Reducimos los bloques tras una sesión que quedó a medias por falta de tiempo.');
     if (!manual && !available(primary)) reason.push('El ejercicio objetivo no encaja con el material o las exclusiones actuales. La propuesta incluye ejercicios compatibles.');
     const selected = keys.slice(0,limit).map(k => {
@@ -90,7 +125,7 @@ const Coach = (() => {
       const delta = ['march','side','marchfast','mob','thor','hollow'].includes(k) ? 5 : 1;
       const hard = last?.rating === 'exigente' || last?.feedback?.completion === 'difficulty';
       const increase = old.length && last.rating === 'fácil' && last.feedback?.completion === 'complete'
-        && goal.mode === 'improve' && focus !== 'strength';
+        && goal.mode === 'improve' && (manual || focus !== 'strength');
       const kg = Number.isFinite(old.at(-1)?.kg) ? old.at(-1).kg
         : focus === 'strength' && k === primary && goal.baseline && initialKg
           ? Math.floor(Math.min(goal.baseline * .7,initialKg)) : 0;
@@ -107,7 +142,8 @@ const Coach = (() => {
       }
       if (change?.variant && k === primary) reason.push('Última variante de ' + name + ': ' + change.variant + '.');
       if (change?.skipped && k === primary) reason.push('La última vez omitiste ' + name + '. Revisa la observación antes de repetirlo.');
-      const adopted = available(change?.replacement) && groups[focus].includes(change.replacement) ? change.replacement : k;
+      const alternatives = manual ? manualGroups.find(group=>group.includes(k)) : groups[focus];
+      const adopted = available(change?.replacement) && alternatives.includes(change.replacement) ? change.replacement : k;
       const [actualName, actualReps, , actualTech, actualMaterial] = catalog[adopted];
       if (adopted !== k && k === primary) reason.push('La propuesta conserva ' + actualName + ', la sustitución que registraste.');
       const weights = allowedLoads(k,catalog,goal);
@@ -180,6 +216,6 @@ const Coach = (() => {
     }
     return plan;
   }
-  return {labels,groups,equipment,settings,canUse,allowedLoads,build,trainingDate,agentPlan,validateProposal,timedKeys,perSideKeys,families,rules,seriesCount};
+  return {labels,groups,templates,equipment,settings,canUse,allowedLoads,build,trainingDate,agentPlan,validateProposal,timedKeys,perSideKeys,families,rules,seriesCount};
 })();
 if (typeof module !== 'undefined') module.exports = Coach;

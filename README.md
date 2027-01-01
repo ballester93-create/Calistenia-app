@@ -11,6 +11,7 @@ El histórico y nivel se guardan en localStorage, no en GitHub. Si se inicia ses
 
 1. En **Menú → Mi objetivo**, escribe con tus palabras qué quieres conseguir y cómo es tu nivel actual. El inventario y los minutos por sesión vienen del perfil privado de Supabase.
 2. El selector de inicio permite elegir **Recomendada** o una rutina concreta. La recomendación usa la propuesta del día guardada en Supabase. Si todavía no hay una, aplica reglas locales. Consulta el material desplegando **Material** en la sesión.
+   Las rutinas concretas alternan ejercicios del mismo grupo muscular según tu historial y el material disponible.
 3. Las sesiones del agente admiten bloques independientes, con rondas y descansos propios, cardio continuo y días de descanso. Durante un ejercicio puedes seleccionar una variante compatible si existe. El registro guarda el ejercicio propuesto y el que hiciste realmente.
 4. Al terminar solo se pide el esfuerzo y un comentario opcional. La app conserva el plan, las series y el tiempo automáticamente. El agente nocturno dispone del comentario cuando el historial se ha sincronizado.
 
